@@ -1,23 +1,65 @@
-import type { Diary } from "@/types/Diary.type";
-import styles from "./DiaryCard.module.css";
 import { Link } from "react-router-dom";
+import type { Diary } from "@/libs/supabase/supabase";
+import { RightArrow } from "@/components/Atom/SVG";
+import styles from "./DiaryCard.module.css";
+
+const FALLBACK_IMG = "/favicons.png";
+
 interface DiaryCardProps {
   diaryData: Diary;
 }
 
+interface MainDiaryCardProps {
+  diaryData: Diary;
+  isLast?: boolean;
+}
+
 export default function DiaryCard({ diaryData }: DiaryCardProps) {
+  const { id, img, alt, title, date, tag, excerpt } = diaryData;
+
   return (
-    <Link to={`/diary/${diaryData.id}`} state={{ diaryData }}>
+    <Link to={`/diary/${id}`} state={{ diaryData }}>
       <article className={styles.diarycard}>
         <div className={styles.diarycard_img_box}>
-          <img src={diaryData.img} alt={diaryData.alt} />
+          <img src={img ?? FALLBACK_IMG} alt={alt ?? title} loading="lazy" />
         </div>
         <div className={styles.diarycard_info}>
-          <span className={styles.diarycard_info_data}>{diaryData.date}</span>
-          <span className={styles.diarycard_info_tag}>{diaryData.tag}</span>
+          <span className={styles.diarycard_info_data}>{date}</span>
+          <span className={styles.diarycard_info_tag}>{tag}</span>
         </div>
-        <h2 className={styles.diarycard_title}>{diaryData.title}</h2>
-        <p className={styles.diarycard_excerpt}>{diaryData.excerpt}</p>
+        <h2 className={styles.diarycard_title}>{title}</h2>
+        <p className={styles.diarycard_excerpt}>{excerpt}</p>
+      </article>
+    </Link>
+  );
+}
+
+export function MainDiaryCard({
+  diaryData,
+  isLast = false,
+}: MainDiaryCardProps) {
+  const { id, img, alt, title, date, excerpt } = diaryData;
+
+  return (
+    <Link to={`/diary/${id}`}>
+      <article
+        className={`${styles.recent_diaries_detail_box} ${
+          isLast ? styles.border_none : ""
+        }`}
+      >
+        <div className={styles.recent_diaries_detail_box_img}>
+          <img src={img ?? FALLBACK_IMG} alt={alt ?? title} loading="lazy" />
+        </div>
+        <div className={styles.recent_diaries_inner_box}>
+          <div className={styles.recent_diaries_detail_box_script}>
+            <p className={styles.script_date}>{date}</p>
+            <h3 className={styles.script_title}>{title}</h3>
+            <p className={styles.script_excerpt}>{excerpt}</p>
+          </div>
+          <div className={styles.recent_diaries_detail_box_arrow}>
+            <RightArrow />
+          </div>
+        </div>
       </article>
     </Link>
   );

@@ -5,18 +5,32 @@ import { LeftArrow, RightArrow } from "@/components/Atom/SVG";
 import getDataForId from "@/utils/getDataForId";
 import getSearchId from "@/utils/getSearchId";
 import NotFoundPage from "./NotFoundPage";
+import { useDiary } from "@/hooks/useDiarys";
+import type { Json } from "@/libs/supabase/database.types";
+
+function toParagraphs(content: Json): string[] {
+  if (!Array.isArray(content)) return [];
+  return content.filter((v): v is string => typeof v === "string");
+}
 
 export default function DiaryDetailPage() {
   const { id } = useParams();
 
   // URL의 페이지 id 서칭
-  if (!id) return <NotFoundPage />;
+  // if (!id) return <NotFoundPage />;
 
-  const data = getDataForId(Number(id));
+  const { data, isLoading, error } = useDiary(id);
 
+  const paragraphs = data ? toParagraphs(data.content) : [];
+
+  if (isLoading) return <p>Loading ...</p>;
+  if (error) return <NotFoundPage />;
   // URL 페이지 id에 할당된 Data 서칭
-  if (!data) return <NotFoundPage />;
+  if (!data) return <p>데이터가 없어요...</p>;
 
+  // console.log(paragraphs);
+  // console.log(data.content);
+  console.log(data);
   // 빈 페이지 오류 디자인 추가 필요
   return (
     <main className={styles.diary_detail_page}>
@@ -27,7 +41,10 @@ export default function DiaryDetailPage() {
         </Link>
       </div>
       <div className={styles.detail_image}>
-        <img src={data.img} alt={data.alt} />
+        <img
+          src={data.img ?? "/public/favicons.png"}
+          alt={data.alt ?? "아몰랑~"}
+        />
       </div>
       <article className={styles.diary_article}>
         <header className={styles.diary_header}>
@@ -40,8 +57,8 @@ export default function DiaryDetailPage() {
         <p className={styles.diary_excerpt}>{data.excerpt}</p>
         <CenterLine />
         <div className={styles.diary_text_box}>
-          {data.content.map((text) => (
-            <p>{text}</p>
+          {paragraphs.map((text, idx) => (
+            <p key={idx}>{text}</p>
           ))}
         </div>
         <div className={styles.diary_text_deco}>✦</div>

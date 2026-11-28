@@ -3,41 +3,32 @@ import styles from "./HomePage.module.css";
 import CenterLine from "@/components/Atom/CenterLine";
 import LinkButton from "@/components/Atom/LinkButton";
 import { RightArrow } from "@/components/Atom/SVG";
+import { useDiaries } from "@/hooks/useDiarys";
+import { MainDiaryCard } from "@/components/DiaryCard";
+import Loading from "@/components/Loading";
 
-const diaries: {
-  id: number;
-  date: string;
-  title: string;
-  excerpt: string;
-  img: string;
-  alt: string;
-}[] = [
-  {
-    id: 1,
-    date: "2026.05.20",
-    title: "조용한 하루, 작은 생각들",
-    excerpt: "오늘은 특별한 일이 없었지만, 그런 날도 나에게는 의미가 있다.",
-    img: "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=120&h=90&fit=crop&auto=format",
-    alt: "초록 식물과 창가",
-  },
-  {
-    id: 2,
-    date: "2026.05.18",
-    title: "새로운 시작에 대하여",
-    excerpt:
-      "새로운 프로젝트를 시작했다. 설레기도 하고, 두렵기도 하지만 일단 오늘 할 수 있는 것부터 해보자.",
-    img: "https://images.unsplash.com/photo-1477959858617-67f85cf4f1df?w=120&h=90&fit=crop&auto=format",
-    alt: "도시 일출 풍경",
-  },
-  {
-    id: 3,
-    date: "2026.05.15",
-    title: "기록한다는 것의 의미",
-    excerpt: "미래의 나를 위한 일이다.\n미래의 내가 지금의 나에게 전하는 편지.",
-    img: "https://images.unsplash.com/photo-1455390582262-044cdead277a?w=120&h=90&fit=crop&auto=format",
-    alt: "노트와 펜",
-  },
-];
+const INTRO_IMAGE =
+  "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=800&h=600&fit=crop&auto=format";
+
+function RecentDiaryList() {
+  const { data, isPending, error } = useDiaries();
+
+  if (isPending) return <Loading />;
+  if (error) return <p>일기를 불러오지 못했습니다.</p>;
+  if (!data?.length) return <p>작성한 일기가 없습니다...</p>;
+
+  return (
+    <>
+      {data.map((diaryData, index) => (
+        <MainDiaryCard
+          key={diaryData.id}
+          diaryData={diaryData}
+          isLast={index === data.length - 1}
+        />
+      ))}
+    </>
+  );
+}
 
 export default function HomePage() {
   return (
@@ -66,14 +57,11 @@ export default function HomePage() {
           </LinkButton>
         </div>
         <div className={styles.discription_image}>
-          <img
-            src="https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=800&h=600&fit=crop&auto=format"
-            alt="책상 위 커피와 노트"
-          />
+          <img src={INTRO_IMAGE} alt="책상 위 커피와 노트" />
         </div>
       </section>
 
-      <CenterLine></CenterLine>
+      <CenterLine />
 
       {/* 다이어리 최신 글 - 중단 */}
       <section className={styles.recent_diaries}>
@@ -85,70 +73,20 @@ export default function HomePage() {
           <div className={styles.recent_diaries_toDiary}>
             <Link className={styles.recent_diaries_toDiary_link} to="/diary">
               View all diaries
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="lucide lucide-arrow-right"
-              >
-                <path d="M5 12h14" />
-                <path d="m12 5 7 7-7 7" />
-              </svg>
+              <RightArrow />
             </Link>
           </div>
         </div>
         <div className={styles.article_box}>
-          {diaries.map(({ id, date, title, excerpt, img, alt }, index) => {
-            const lastIndex: boolean = index === diaries.length - 1;
-            return (
-              <article
-                className={`${styles.recent_diaries_detail_box} ${lastIndex ? styles.border_none : ""}`}
-                key={`diary_${id}`}
-              >
-                <div className={styles.recent_diaries_detail_box_img}>
-                  <img src={img} alt={alt} />
-                </div>
-                <div className={styles.recent_diaries_inner_box}>
-                  <div className={styles.recent_diaries_detail_box_script}>
-                    <p className={styles.script_date}>{date}</p>
-                    <h3 className={styles.script_title}>{title}</h3>
-                    <p className={styles.script_excerpt}>{excerpt}</p>
-                  </div>
-                  <div className={styles.recent_diaries_detail_box_arrow}>
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      width="16"
-                      height="16"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      className="lucide lucide-arrow-right"
-                    >
-                      <path d="M5 12h14" />
-                      <path d="m12 5 7 7-7 7" />
-                    </svg>
-                  </div>
-                </div>
-              </article>
-            );
-          })}
+          <RecentDiaryList />
         </div>
       </section>
 
-      <CenterLine></CenterLine>
+      <CenterLine />
 
       {/* 인용문 */}
       <section className={styles.quote}>
-        <div>"</div>
+        <div aria-hidden="true">"</div>
         <blockquote>
           사소한 오늘들이 모여
           <br />
