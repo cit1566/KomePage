@@ -69,7 +69,7 @@ export function toDiaryPayload(
     title: values.title.trim(),
     content: paragraphs,
     date: values.date,
-    excerpt: values.excerpt.trim() ? values.excerpt : values.content.trim().slice(0, 180),
+    excerpt: values.excerpt.trim() ? values.excerpt : null,
     tag: values.tag.trim() || null,
     img: values.imageUrl.trim() || null,
     alt: values.alt.trim() || values.title.trim(),

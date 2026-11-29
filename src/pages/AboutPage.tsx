@@ -62,7 +62,7 @@ const iBeliveArr: iBeliveArrType[] = [
     description: "작은 꾸준함이 가장 큰 변화를 만든다.",
   },
   {
-    id: "consistency",
+    id: "growth",
     icon: <StarIcon />,
     description: "오늘의 내가, 내일의 나를 만든다.",
   },

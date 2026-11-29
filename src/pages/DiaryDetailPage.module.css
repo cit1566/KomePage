@@ -317,6 +317,61 @@
   background: var(--color-card);
 }
 
+@media (max-width: 767px) {
+  .to_diary_link {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 1.75rem;
+    padding-top: 1.25rem;
+  }
+
+  .link_box,
+  .diary_actions a,
+  .diary_actions button {
+    min-height: 2.75rem;
+  }
+
+  .diary_header {
+    flex-wrap: wrap;
+    gap: 0.625rem;
+    margin-bottom: 0.875rem;
+  }
+
+  .diary_title {
+    padding-bottom: 0.75rem;
+    font-size: clamp(1.85rem, 7vw, 2.75rem);
+    overflow-wrap: anywhere;
+  }
+
+  .diary_excerpt {
+    margin-bottom: 1.25rem;
+    font-size: 1.05rem;
+    overflow-wrap: anywhere;
+  }
+
+  .diary_text_box {
+    margin-top: 1.25rem;
+    gap: 1rem;
+
+    p {
+      font-size: 1rem;
+      line-height: 1.85;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  .diary_link_box {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-top: 2rem;
+  }
+
+  .diary_befor_page,
+  .diary_next_page {
+    padding: 0.875rem 0.5rem;
+    overflow-wrap: anywhere;
+  }
+}
+
 .emptyButton {
   background: var(--color-background-second);
 }

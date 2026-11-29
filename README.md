@@ -53,7 +53,7 @@ Because restrictive policies are combined with the applicable permissive policie
 
 ## Diary image Storage
 
-New attachments go to the **private** `diary-images` bucket (5 MiB maximum; JPEG, PNG, WebP or AVIF). The editor previews a selected file locally and uploads only when saving. `diaries.img` stores `storage://diary-images/<user-uid>/<object-uuid>.<ext>`, not the signed URL. Existing HTTP(S) images still use their original URLs and are **not** protected by this bucket's policy.
+New attachments go to the **private** `diary-images` bucket (5 MiB maximum; JPEG, PNG, WebP or AVIF). Click the cover to open the native file picker; **이미지 옵션** opens the external URL and alt-text fields. The editor previews the selected file locally and uploads only when saving. In a build without uploads enabled, file selection and preview still work, but the editor asks you to cancel the selection before saving the diary. `diaries.img` stores `storage://diary-images/<user-uid>/<object-uuid>.<ext>`, not the signed URL. Existing HTTP(S) images still use their original URLs and are **not** protected by this bucket's policy.
 
 The `diary-image` Edge Function accepts only the diary ID. It signs the validated object referenced by that row for anonymous readers of published diaries or for the Auth-verified draft owner. The signing credential stays server-side. Unpublishing blocks new anonymous links; the issued token lasts 60 seconds, but cached responses or copies can outlive the token. Uploads use `cacheControl: "0"` for browser caching; do not assume that clears the CDN cache or guarantees immediate revocation. See the Supabase Smart CDN documentation (`guides/storage/cdn/smart-cdn`).
 

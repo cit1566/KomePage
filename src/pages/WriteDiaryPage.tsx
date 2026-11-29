@@ -96,6 +96,13 @@ export default function WriteDiaryPage() {
     [currentValues.content],
   );
   const readTime = Math.max(1, Math.round(charCount / 200));
+  const coverStatus = !diaryImageUploadsEnabled
+    ? pendingImage
+      ? "선택한 파일은 미리보기 상태예요. Storage 설정 전에는 저장할 수 없어요."
+      : "파일은 미리 볼 수 있지만, Storage 설정 전에는 업로드되지 않아요."
+    : pendingImage
+      ? isSaving ? "이미지가 포함된 일기를 저장하는 중이에요." : "아직 업로드되지 않았어요. 일기를 저장할 때 업로드돼요."
+      : "JPEG, PNG, WebP, AVIF · 5 MiB 이하";
   const paragraphCount = currentValues.content
     .split(/\n\s*\n/)
     .filter((part) => part.trim()).length;
@@ -129,7 +136,7 @@ export default function WriteDiaryPage() {
     const input = event.currentTarget;
     const file = input.files?.[0];
     input.value = "";
-    if (!file || !diaryImageUploadsEnabled || isSaving) return;
+    if (!file || isSaving) return;
 
     const validationError = validateDiaryImageFile(file);
     if (validationError) {
@@ -146,13 +153,17 @@ export default function WriteDiaryPage() {
       return;
     }
 
-    change("imageUrl", "");
+    setErrorMessage("");
     setPendingImage({ file, preview: URL.createObjectURL(file) });
   };
 
   const save = async (status: "published" | "draft") => {
     if (isSaveDisabled) return;
-    const validation = validateDiary(storedImage ? { ...currentValues, imageUrl: "" } : currentValues);
+    if (pendingImage && !diaryImageUploadsEnabled) {
+      setErrorMessage("파일 업로드가 아직 연결되지 않았어요. 파일 선택을 취소하면 일기는 저장할 수 있어요.");
+      return;
+    }
+    const validation = validateDiary(storedImage || pendingImage ? { ...currentValues, imageUrl: "" } : currentValues);
     if (validation) {
       setErrorMessage(validation);
       return;
@@ -268,11 +279,16 @@ export default function WriteDiaryPage() {
 
         <div className={styles.write_toolbar__meta}>
           <span className={styles.write_toolbar__stat}>{charCount.toLocaleString()}자</span>
-          <span className={styles.write_toolbar__sep}>·</span>
-          <span className={styles.write_toolbar__stat}>약 {readTime}분 읽기</span>
+          {charCount > 0 && <>
+            <span className={styles.write_toolbar__sep}>·</span>
+            <span className={`${styles.write_toolbar__stat} ${styles.write_toolbar__reading}`}>약 {readTime}분 읽기</span>
+          </>}
         </div>
 
         <div className={styles.write_toolbar__actions}>
+          {errorMessage && (
+            <div className={`${styles.write_alert} ${styles.write_save_alert}`} role="alert">{errorMessage}</div>
+          )}
           <button
             type="button"
             className={`${styles.write_btn} ${styles.write_btn__ghost} ${
@@ -300,14 +316,22 @@ export default function WriteDiaryPage() {
       <div className={styles.write_layout}>
         {/* 본문 에디터 */}
         <section className={styles.write_editor}>
+          <input
+            ref={fileInputRef}
+            type="file"
+            className={styles.write_file_input}
+            accept=".jpg,.jpeg,.png,.webp,.avif,image/jpeg,image/png,image/webp,image/avif"
+            onChange={handleImageFileChange}
+            disabled={isSaving}
+          />
           <button
             type="button"
             className={`${styles.write_cover} ${
               hasCover ? styles.write_cover__filled : ""
             }`}
-            onClick={() => setIsImageFieldsOpen((open) => !open)}
+            onClick={() => fileInputRef.current?.click()}
             aria-label={hasCover ? "커버 이미지 변경" : "커버 이미지 추가"}
-            aria-expanded={isImageFieldsOpen}
+            disabled={isSaving}
           >
             {hasCover ? (
               <>
@@ -326,27 +350,22 @@ export default function WriteDiaryPage() {
               </div>
             )}
           </button>
+          <div className={styles.write_cover_actions}>
+            <button
+              type="button"
+              className={styles.write_image_upload}
+              onClick={() => setIsImageFieldsOpen((open) => !open)}
+              aria-expanded={isImageFieldsOpen}
+              aria-controls="diary-cover-options"
+            >이미지 옵션</button>
+            {pendingImage && <button type="button" className={styles.write_image_upload} disabled={isSaving} onClick={() => { setPendingImage(null); setErrorMessage(""); }}>파일 선택 취소</button>}
+          </div>
+          <p className={styles.write_cover_help} role="status">
+            {coverStatus}
+          </p>
 
           {isImageFieldsOpen && (
-            <div className={styles.write_cover_fields}>
-              {diaryImageUploadsEnabled && <><input
-                ref={fileInputRef}
-                type="file"
-                className={styles.write_file_input}
-                accept=".jpg,.jpeg,.png,.webp,.avif,image/jpeg,image/png,image/webp,image/avif"
-                onChange={handleImageFileChange}
-              />
-              <button
-                type="button"
-                className={styles.write_image_upload}
-                onClick={() => fileInputRef.current?.click()}
-                disabled={isSaving}
-              >
-                이미지 파일 첨부
-              </button>
-              <p className={styles.write_image_hint}>
-                JPEG, PNG, WebP, AVIF · 5 MiB 이하
-              </p></>}
+            <div id="diary-cover-options" className={styles.write_cover_fields}>
               {hasCover && <button type="button" className={styles.write_image_upload} disabled={isSaving} onClick={() => { setPendingImage(null); change("imageUrl", ""); }}>커버 이미지 제거</button>}
               <label htmlFor="diary-image-url">외부 이미지 URL</label>
               <input
@@ -391,6 +410,13 @@ export default function WriteDiaryPage() {
               textarea.style.height = `${textarea.scrollHeight}px`;
             }}
           />
+
+          <div className={styles.write_excerpt_field}>
+            <label htmlFor="diary-excerpt">한 줄 소개 <span>(선택)</span></label>
+            <input id="diary-excerpt" value={currentValues.excerpt}
+              onChange={(event) => change("excerpt", event.target.value)}
+              placeholder="일기 제목 아래에 표시할 문장" />
+          </div>
 
           <div className={styles.write_divider} />
 
@@ -492,7 +518,7 @@ export default function WriteDiaryPage() {
             </div>
             <div className={styles.write_stats__row}>
               <span className={styles.write_stats__key}>읽기 시간</span>
-              <span className={styles.write_stats__val}>약 {readTime}분</span>
+              <span className={styles.write_stats__val}>{charCount > 0 ? `약 ${readTime}분` : "—"}</span>
             </div>
             <div className={styles.write_stats__row}>
               <span className={styles.write_stats__key}>작성일</span>
@@ -503,12 +529,6 @@ export default function WriteDiaryPage() {
               <span className={styles.write_stats__val}>{paragraphCount}</span>
             </div>
           </div>
-
-          {errorMessage && (
-            <div className={styles.write_alert} role="alert">
-              {errorMessage}
-            </div>
-          )}
         </aside>
       </div>
     </main>

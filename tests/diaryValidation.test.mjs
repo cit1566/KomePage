@@ -28,6 +28,14 @@ test("persists paragraphs and preserves an existing excerpt", () => {
   assert.equal(payload.excerpt, "기존 요약은 그대로 보존");
 });
 
+test("leaves the optional diary introduction empty when cleared", () => {
+  const payload = toDiaryPayload({
+    title: "제목", content: "본문 첫 문장입니다. 다음 문장입니다.", date: "2026-11-29",
+    excerpt: " ", tag: "", imageUrl: "", alt: "", mood: "", weather: "",
+  }, "user-1", "draft");
+  assert.equal(payload.excerpt, null);
+});
+
 test("strips owner and identifier fields from update payloads", () => {
   assert.deepEqual(
     sanitizeDiaryUpdate({ title: "updated", id: "other-row", user_id: "other-user", created_at: "old" }),
