@@ -4,11 +4,19 @@ import type { Database } from "./database.types";
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabaseKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 
-if (!supabaseUrl || !supabaseKey) {
-  throw new Error("Supabase URL or key is not set");
+export const isSupabaseConfigured = Boolean(supabaseUrl && supabaseKey);
+export function ensureSupabaseConfigured() {
+  if (!isSupabaseConfigured) {
+    throw new Error("Supabase 설정이 없습니다. .env.local의 VITE_SUPABASE_URL과 VITE_SUPABASE_PUBLISHABLE_KEY를 설정해 주세요.");
+  }
 }
 
-export const supabase = createClient<Database>(supabaseUrl, supabaseKey);
+// Keep the UI renderable when environment variables are missing; every API entry
+// point checks configuration before making a request.
+export const supabase = createClient<Database>(
+  supabaseUrl || "https://missing-project.supabase.co",
+  supabaseKey || "missing-publishable-key",
+);
 
 // ----------------------
 // Types

@@ -1,0 +1,29 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { validateDiary, toDiaryPayload } from "../src/libs/api/diaryValidation.ts";
+
+test("rejects a blank title and body", () => {
+  assert.equal(validateDiary({
+    title: " ", content: "", date: "2026-11-29", excerpt: "", tag: "",
+    imageUrl: "", alt: "", mood: "", weather: "",
+  }), "제목을 입력해 주세요.");
+});
+
+test("persists paragraphs and metadata as a published row owned by the user", () => {
+  const payload = toDiaryPayload({
+    title: "  오늘의 기록 ", content: "첫 문단\n\n둘째 문단", date: "2026-11-29",
+    excerpt: "", tag: " 일상 ", imageUrl: "", alt: "", mood: "평온해요", weather: "맑음",
+  }, "user-1", "published");
+  assert.deepEqual(payload.content, ["첫 문단", "둘째 문단"]);
+  assert.equal(payload.title, "오늘의 기록");
+  assert.equal(payload.user_id, "user-1");
+  assert.equal(payload.status, "published");
+  assert.equal(payload.excerpt, "첫 문단\n\n둘째 문단");
+});
+
+test("rejects malformed image URLs", () => {
+  assert.equal(validateDiary({
+    title: "제목", content: "본문", date: "2026-11-29", excerpt: "", tag: "",
+    imageUrl: "https://", alt: "", mood: "", weather: "",
+  }), "올바른 이미지 URL을 입력해 주세요.");
+});

@@ -1,0 +1,78 @@
+import { supabase, ensureSupabaseConfigured, type Diary, type DiaryInsert, type DiaryUpdate } from "@/libs/supabase/supabase";
+
+async function requireUser() {
+  ensureSupabaseConfigured();
+  const { data, error } = await supabase.auth.getUser();
+  if (error) throw error;
+  if (!data.user) throw new Error("일기를 작성하거나 수정하려면 먼저 로그인해 주세요.");
+  return data.user;
+}
+
+export async function fetchDiaries(): Promise<Diary[]> {
+  ensureSupabaseConfigured();
+  const { data: authData } = await supabase.auth.getUser();
+  let query = supabase.from("diaries").select("*");
+  if (authData.user) {
+    query = query.or(`status.eq.published,user_id.eq.${authData.user.id}`);
+  } else {
+    query = query.eq("status", "published");
+  }
+  const { data, error } = await query
+    .order("date", { ascending: false })
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  return data;
+}
+
+export async function fetchDiary(id: string): Promise<Diary | null> {
+  ensureSupabaseConfigured();
+  const { data: authData } = await supabase.auth.getUser();
+  let query = supabase.from("diaries").select("*").eq("id", id);
+  query = authData.user
+    ? query.or(`status.eq.published,user_id.eq.${authData.user.id}`)
+    : query.eq("status", "published");
+  const { data, error } = await query.maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
+export async function createDiary(input: Omit<DiaryInsert, "user_id">): Promise<Diary> {
+  const user = await requireUser();
+  const { data, error } = await supabase
+    .from("diaries")
+    .insert({ ...input, user_id: user.id })
+    .select("*")
+    .single();
+  if (error) throw error;
+  return data;
+}
+
+export async function updateDiary(
+  id: string,
+  input: Omit<DiaryUpdate, "user_id" | "id">,
+): Promise<Diary> {
+  const user = await requireUser();
+  const { data, error } = await supabase
+    .from("diaries")
+    .update(input)
+    .eq("id", id)
+    .eq("user_id", user.id)
+    .select("*")
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) throw new Error("일기를 찾을 수 없거나 수정 권한이 없습니다.");
+  return data;
+}
+
+export async function deleteDiary(id: string): Promise<void> {
+  const user = await requireUser();
+  const { data, error } = await supabase
+    .from("diaries")
+    .delete()
+    .eq("id", id)
+    .eq("user_id", user.id)
+    .select("id")
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) throw new Error("일기를 찾을 수 없거나 삭제 권한이 없습니다.");
+}

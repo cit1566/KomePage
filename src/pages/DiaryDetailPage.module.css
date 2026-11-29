@@ -25,6 +25,22 @@
   color: var(--color-foreground);
 }
 
+.diary_actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-left: auto;
+}
+
+.diary_actions button {
+  cursor: pointer;
+  border: 1px solid var(--color-border);
+  padding: 0.35rem 0.65rem;
+  color: var(--color-foreground);
+  background: transparent;
+  font: inherit;
+}
+
 .detail_image {
   width: 100%;
   /* max-height: 350px; */
