@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { validateDiary, toDiaryPayload } from "../src/libs/api/diaryValidation.ts";
+import { validateDiary, toDiaryPayload, sanitizeDiaryUpdate } from "../src/libs/api/diaryValidation.ts";
 
 test("rejects a blank title and body", () => {
   assert.equal(validateDiary({
@@ -19,6 +19,13 @@ test("persists paragraphs and metadata as a published row owned by the user", ()
   assert.equal(payload.user_id, "user-1");
   assert.equal(payload.status, "published");
   assert.equal(payload.excerpt, "첫 문단\n\n둘째 문단");
+});
+
+test("strips owner and identifier fields from update payloads", () => {
+  assert.deepEqual(
+    sanitizeDiaryUpdate({ title: "updated", id: "other-row", user_id: "other-user", created_at: "old" }),
+    { title: "updated" },
+  );
 });
 
 test("rejects malformed image URLs", () => {

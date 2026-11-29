@@ -1,3 +1,4 @@
+import { sanitizeDiaryUpdate } from "@/libs/api/diaryValidation";
 import { supabase, ensureSupabaseConfigured, type Diary, type DiaryInsert, type DiaryUpdate } from "@/libs/supabase/supabase";
 
 async function requireUser() {
@@ -54,7 +55,7 @@ export async function updateDiary(
   const user = await requireUser();
   const { data, error } = await supabase
     .from("diaries")
-    .update(input)
+    .update(sanitizeDiaryUpdate(input))
     .eq("id", id)
     .eq("user_id", user.id)
     .select("*")

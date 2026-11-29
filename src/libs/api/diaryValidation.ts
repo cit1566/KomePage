@@ -1,4 +1,17 @@
-import type { DiaryInsert } from "@/libs/supabase/supabase";
+import type { DiaryInsert, DiaryUpdate } from "@/libs/supabase/supabase";
+
+const DIARY_UPDATE_FIELDS = [
+  "alt", "content", "date", "excerpt", "img", "mood", "status", "tag", "title", "weather",
+] as const satisfies readonly (keyof DiaryUpdate)[];
+
+export function sanitizeDiaryUpdate(input: object): Omit<DiaryUpdate, "id" | "user_id"> {
+  const candidate = input as Record<string, unknown>;
+  return Object.fromEntries(
+    DIARY_UPDATE_FIELDS
+      .filter((field) => Object.hasOwn(candidate, field))
+      .map((field) => [field, candidate[field]]),
+  ) as Omit<DiaryUpdate, "id" | "user_id">;
+}
 
 export interface DiaryFormValues {
   title: string;
