@@ -6,8 +6,9 @@ React + TypeScript + Vite diary site backed by Supabase.
 
 ```sh
 npm ci
-cp .env.example .env.local
-# Set the Supabase project URL and publishable/anon key in .env.local
+# Create .env.local (or keep using your ignored .env) with:
+# VITE_SUPABASE_URL=your-project-url
+# VITE_SUPABASE_PUBLISHABLE_KEY=your-publishable-key
 npm run dev
 ```
 
@@ -18,20 +19,15 @@ Required browser-safe environment variables:
 
 Configure the Supabase Auth email provider and add the local/deployed site URLs to the Auth redirect allow-list. The app uses email OTP links for sign-in.
 
-## Diary CRUD / access requirements
+## Diary CRUD / single-author access
 
 The app reads from `public.diaries` and expects the generated column shape in `src/libs/supabase/database.types.ts`. It stores paragraph text as a JSON string array, uses `status = 'published' | 'draft'`, and associates every write with the authenticated user's `user_id`.
 
-Before enabling writes, verify Row Level Security is enabled and that policies allow:
+The login uses Supabase email OTP. A valid login alone is **not** enough to write: the app checks for the admin-managed boolean claim `app_metadata.diary_author = true`. Grant that claim only to your own Auth user using a trusted administrator workflow (for example, a server-side `auth.admin.updateUserById()` call with a secret key). Do not use `user_metadata` for authorization, and never place a secret key in the browser or a `VITE_` variable. Sign out and back in after changing the claim so the JWT refreshes.
 
-- anonymous/authenticated reads only for published entries;
-- authenticated users to read their own entries (including drafts);
-- inserts only when `user_id = auth.uid()`;
-- updates/deletes only when the row belongs to `auth.uid()` (and updates retain that ownership).
+Before enabling writes, review and apply `supabase/migrations/20261129000100_diary_single_author.sql` in the Supabase SQL Editor. The migration enables RLS, removes broad client-role table grants, grants only the app's required SQL operations, limits reads to published rows or the current user's rows, and uses restrictive policies to constrain pre-existing permissive policies. Confirm the `diaries` table and column names match before applying it. The migration is not run automatically by the app.
 
-Do not use a service-role key in the client. Apply policies through a reviewed migration in the Supabase project; this repo does not apply database changes automatically. If the project's current table or policies differ, reconcile them before deployment.
-
-Cover images are persisted as URLs. File upload is intentionally not wired because the project does not document or configure a Supabase Storage bucket/policy.
+The frontend check improves the UI but is not the security boundary; the database RLS policy checks the signed JWT claim and `user_id` on every write. Never place a service-role key in a `VITE_` variable or browser code. Cover images are persisted as URLs; Storage upload is not configured.
 
 ## Verification
 

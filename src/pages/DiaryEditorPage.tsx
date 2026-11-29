@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { authKeys, diaryKeys, useCreateDiary, useCurrentUser, useDiary, useUpdateDiary } from "@/hooks/useDiarys";
+import { hasDiaryAuthorClaim } from "@/libs/auth/diaryAuthor";
 import { toDiaryPayload, validateDiary, type DiaryFormValues } from "@/libs/api/diaryValidation";
 import styles from "./WriteDiaryPage.module.css";
 import { CheckIcon, LeftArrow } from "@/components/Atom/SVG";
@@ -44,13 +45,14 @@ export default function DiaryEditorPage() {
     setIsDirty(true);
     setValues((current) => ({ ...current, [key]: value }));
   };
-  const canEdit = Boolean(userQuery.data && diary?.user_id === userQuery.data.id);
+  const canEdit = hasDiaryAuthorClaim(userQuery.data) && Boolean(diary && userQuery.data && diary.user_id === userQuery.data.id);
   const busy = isSaving || createMutation.isPending || updateMutation.isPending;
 
   const save = async (status: "published" | "draft") => {
     const validation = validateDiary(currentValues);
     if (validation) { setErrorMessage(validation); return; }
     if (!userQuery.data) { setErrorMessage("저장하려면 먼저 로그인해 주세요."); return; }
+    if (!hasDiaryAuthorClaim(userQuery.data)) { setErrorMessage("이 계정에는 일기 작성 권한이 없습니다."); return; }
     setIsSaving(true);
     setErrorMessage("");
     try {
@@ -72,6 +74,7 @@ export default function DiaryEditorPage() {
   if (userQuery.isLoading || (isEdit && diaryQuery.isLoading)) return <main className={styles.write_page}><p>불러오는 중...</p></main>;
   if (userQuery.error) return <main className={styles.write_page}><p role="alert">로그인 상태를 확인하지 못했습니다. Supabase 설정을 확인해 주세요.</p></main>;
   if (!userQuery.data) return <main className={styles.write_page}><h1>로그인이 필요합니다</h1><p>일기를 작성하거나 수정하려면 로그인해 주세요.</p><Link to={`/login?returnTo=${encodeURIComponent(window.location.pathname)}`}>이메일 로그인</Link></main>;
+  if (!hasDiaryAuthorClaim(userQuery.data)) return <main className={styles.write_page}><h1>작성 권한이 없습니다</h1><p>이 계정에는 일기 작성 권한이 없습니다. 계정 권한을 확인한 뒤 다시 로그인해 주세요.</p><Link to="/diary">일기 목록으로</Link></main>;
   if (isEdit && (diaryQuery.error || !diary)) return <main className={styles.write_page}><p role="alert">일기를 찾을 수 없습니다.</p><Link to="/diary">목록으로</Link></main>;
   if (isEdit && !canEdit) return <main className={styles.write_page}><p role="alert">이 일기를 수정할 권한이 없습니다.</p><Link to="/diary">목록으로</Link></main>;
 
