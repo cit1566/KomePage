@@ -2,6 +2,7 @@ import { NavLink } from "react-router-dom";
 import { useEffect, useState } from "react";
 import styles from "./Header.module.css";
 import { MoonIcon, SunIcon } from "./Atom/SVG";
+import { useCurrentUser } from "@/hooks/useDiarys";
 
 const navigation = [
   { to: "/", label: "Home", description: "처음으로" },
@@ -16,6 +17,7 @@ export default function Header() {
     return window.matchMedia("(prefers-color-scheme: dark)").matches;
   });
   const [menuOpen, setMenuOpen] = useState(false);
+  const { data: currentUser } = useCurrentUser();
 
   useEffect(() => {
     const theme = dark ? "dark" : "light";
@@ -68,6 +70,12 @@ export default function Header() {
         </nav>
 
         <div className={styles.siteHeaderActions}>
+          <NavLink
+            to={currentUser ? "/diary/write_diary" : "/login"}
+            className={styles.siteHeaderAccountLink}
+          >
+            {currentUser ? "새 기록" : "로그인"}
+          </NavLink>
           <button
             type="button"
             onClick={() => setDark((d) => !d)}

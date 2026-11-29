@@ -5,6 +5,10 @@
 }
 
 .to_diary_link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
   width: 100%;
   margin: 0 0 50px;
   padding: 40px 0 0;
@@ -29,16 +33,121 @@
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  margin-left: auto;
 }
 
+.diary_actions a,
 .diary_actions button {
-  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.375rem;
+  padding: 0.5rem 0.8rem;
   border: 1px solid var(--color-border);
-  padding: 0.35rem 0.65rem;
-  color: var(--color-foreground);
+  border-radius: 0;
   background: transparent;
+  color: var(--color-foreground);
+  cursor: pointer;
   font: inherit;
+  font-size: 0.75rem;
+  text-decoration: none;
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+
+.diary_actions a:hover,
+.diary_actions button:hover:not(:disabled) {
+  border-color: var(--color-foreground);
+  background: var(--color-card);
+}
+
+.diary_actions button:disabled {
+  cursor: wait;
+  opacity: 0.55;
+}
+
+.diary_actions a:focus-visible,
+.diary_actions button:focus-visible,
+.delete_dialog button:focus-visible {
+  outline: 2px solid var(--color-ring);
+  outline-offset: 3px;
+}
+
+.delete_overlay {
+  position: fixed;
+  z-index: 100;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 1.25rem;
+  background: rgba(24, 22, 19, 0.48);
+  backdrop-filter: blur(3px);
+}
+
+.delete_dialog {
+  width: min(100%, 420px);
+  padding: 2rem;
+  border: 1px solid var(--color-border);
+  background: var(--background);
+  color: var(--color-foreground);
+  box-shadow: 0 1.5rem 4rem rgba(0, 0, 0, 0.18);
+}
+
+.delete_eyebrow {
+  margin: 0 0 0.85rem;
+  color: var(--color-muted-foreground);
+  font-family: var(--font-JetBraints), monospace;
+  font-size: 0.625rem;
+  letter-spacing: 0.12em;
+}
+
+.delete_dialog h2 {
+  margin: 0 0 0.75rem;
+  font-family: var(--font-display);
+  font-size: 1.65rem;
+  font-weight: 600;
+}
+
+.delete_dialog > p:not(.delete_eyebrow) {
+  color: var(--color-muted-foreground);
+  font-size: 0.82rem;
+  line-height: 1.75;
+}
+
+.delete_dialog_actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.65rem;
+  margin-top: 1.6rem;
+}
+
+.delete_dialog_actions button {
+  min-height: 2.5rem;
+  padding: 0.6rem 0.9rem;
+  border: 1px solid var(--color-border);
+  background: transparent;
+  color: var(--color-foreground);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.75rem;
+}
+
+.delete_dialog_actions .delete_confirm_button {
+  border-color: #8e4941;
+  background: #8e4941;
+  color: #fffaf7;
+}
+
+.delete_dialog_actions .delete_confirm_button:hover:not(:disabled) {
+  background: #733a34;
+}
+
+.delete_error {
+  margin: 0.75rem 0;
+  padding: 0.75rem 0.9rem;
+  border-left: 2px solid var(--base-red-600);
+  background: var(--color-card);
+  color: var(--color-foreground);
+  font-size: 0.78rem;
+  line-height: 1.6;
 }
 
 .detail_image {

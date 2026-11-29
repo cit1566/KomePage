@@ -1,13 +1,13 @@
-import { hasDiaryAuthorClaim } from "@/libs/auth/diaryAuthor";
+import { canWriteDiary } from "@/libs/auth/diaryAuthor";
 import { sanitizeDiaryUpdate } from "@/libs/api/diaryValidation";
 import { supabase, ensureSupabaseConfigured, type Diary, type DiaryInsert, type DiaryUpdate } from "@/libs/supabase/supabase";
 
-async function requireDiaryAuthor() {
+async function requireSignedInUser() {
   ensureSupabaseConfigured();
   const { data, error } = await supabase.auth.getUser();
   if (error) throw error;
   if (!data.user) throw new Error("일기를 작성하거나 수정하려면 먼저 로그인해 주세요.");
-  if (!hasDiaryAuthorClaim(data.user)) throw new Error("이 계정에는 일기 작성 권한이 없습니다.");
+  if (!canWriteDiary(data.user)) throw new Error("로그인 상태를 확인할 수 없습니다. 다시 로그인해 주세요.");
   return data.user;
 }
 
@@ -40,7 +40,7 @@ export async function fetchDiary(id: string): Promise<Diary | null> {
 }
 
 export async function createDiary(input: Omit<DiaryInsert, "user_id">): Promise<Diary> {
-  const user = await requireDiaryAuthor();
+  const user = await requireSignedInUser();
   const { data, error } = await supabase
     .from("diaries")
     .insert({ ...input, user_id: user.id })
@@ -54,7 +54,7 @@ export async function updateDiary(
   id: string,
   input: Omit<DiaryUpdate, "user_id" | "id">,
 ): Promise<Diary> {
-  const user = await requireDiaryAuthor();
+  const user = await requireSignedInUser();
   const { data, error } = await supabase
     .from("diaries")
     .update(sanitizeDiaryUpdate(input))
@@ -68,7 +68,7 @@ export async function updateDiary(
 }
 
 export async function deleteDiary(id: string): Promise<void> {
-  const user = await requireDiaryAuthor();
+  const user = await requireSignedInUser();
   const { data, error } = await supabase
     .from("diaries")
     .delete()

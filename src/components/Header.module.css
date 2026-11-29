@@ -69,6 +69,25 @@
   gap: 0.25rem;
 }
 
+.siteHeaderAccountLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.25rem;
+  margin-right: 0.5rem;
+  padding: 0 0.65rem;
+  border-bottom: 1px solid var(--color-accent);
+  color: var(--color-foreground);
+  font-size: 0.75rem;
+  text-decoration: none;
+  transition: color 0.2s ease, border-color 0.2s ease;
+}
+
+.siteHeaderAccountLink:hover {
+  border-color: var(--color-foreground);
+  color: var(--color-muted-foreground);
+}
+
 .siteHeaderIconButton,
 .siteHeaderMenuButton {
   display: flex;
@@ -94,7 +113,8 @@
 .siteHeaderIconButton:focus-visible,
 .siteHeaderMenuButton:focus-visible,
 .siteHeaderMobileLink:focus-visible,
-.siteHeaderLogo:focus-visible {
+.siteHeaderLogo:focus-visible,
+.siteHeaderAccountLink:focus-visible {
   outline: 1px solid var(--color-ring);
   outline-offset: 3px;
 }
