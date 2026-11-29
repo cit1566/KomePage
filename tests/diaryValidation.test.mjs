@@ -9,16 +9,23 @@ test("rejects a blank title and body", () => {
   }), "제목을 입력해 주세요.");
 });
 
-test("persists paragraphs and metadata as a published row owned by the user", () => {
+test("persists paragraphs and preserves an existing excerpt", () => {
   const payload = toDiaryPayload({
-    title: "  오늘의 기록 ", content: "첫 문단\n\n둘째 문단", date: "2026-11-29",
-    excerpt: "", tag: " 일상 ", imageUrl: "", alt: "", mood: "평온해요", weather: "맑음",
+    title: "  오늘의 기록 ",
+    content: "첫 문장입니다. 둘째 문장입니다.\n\n셋째 문단입니다.",
+    date: "2026-11-29",
+    excerpt: "기존 요약은 그대로 보존",
+    tag: " 일상 ",
+    imageUrl: "",
+    alt: "",
+    mood: "평온해요",
+    weather: "맑음",
   }, "user-1", "published");
-  assert.deepEqual(payload.content, ["첫 문단", "둘째 문단"]);
+  assert.deepEqual(payload.content, ["첫 문장입니다. 둘째 문장입니다.", "셋째 문단입니다."]);
   assert.equal(payload.title, "오늘의 기록");
   assert.equal(payload.user_id, "user-1");
   assert.equal(payload.status, "published");
-  assert.equal(payload.excerpt, "첫 문단\n\n둘째 문단");
+  assert.equal(payload.excerpt, "기존 요약은 그대로 보존");
 });
 
 test("strips owner and identifier fields from update payloads", () => {

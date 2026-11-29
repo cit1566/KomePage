@@ -1,8 +1,11 @@
-import { NavLink } from "react-router-dom";
+import { NavLink, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import styles from "./Header.module.css";
 import { MoonIcon, SunIcon } from "./Atom/SVG";
-import { useCurrentUser } from "@/hooks/useDiarys";
+import { authKeys, diaryKeys, useCurrentUser } from "@/hooks/useDiarys";
+import { ensureSupabaseConfigured, supabase } from "@/libs/supabase/supabase";
+import { signOutWithCleanup } from "@/libs/auth/signOut";
 
 const navigation = [
   { to: "/", label: "Home", description: "처음으로" },
@@ -17,7 +20,35 @@ export default function Header() {
     return window.matchMedia("(prefers-color-scheme: dark)").matches;
   });
   const [menuOpen, setMenuOpen] = useState(false);
+  const [isSigningOut, setIsSigningOut] = useState(false);
+  const [signOutError, setSignOutError] = useState("");
   const { data: currentUser } = useCurrentUser();
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+
+  const handleSignOut = async () => {
+    if (isSigningOut) return;
+    setIsSigningOut(true);
+    setSignOutError("");
+    try {
+      ensureSupabaseConfigured();
+      await queryClient.cancelQueries({ queryKey: diaryKeys.all });
+      await signOutWithCleanup(
+        () => supabase.auth.signOut(),
+        () => {
+          queryClient.setQueryData(authKeys.user, null);
+          queryClient.removeQueries({ queryKey: diaryKeys.all });
+        },
+      );
+      setMenuOpen(false);
+      navigate("/", { replace: true });
+    } catch (error) {
+      void queryClient.invalidateQueries({ queryKey: diaryKeys.all });
+      setSignOutError(error instanceof Error ? error.message : "로그아웃에 실패했습니다.");
+    } finally {
+      setIsSigningOut(false);
+    }
+  };
 
   useEffect(() => {
     const theme = dark ? "dark" : "light";
@@ -76,6 +107,16 @@ export default function Header() {
           >
             {currentUser ? "새 기록" : "로그인"}
           </NavLink>
+          {currentUser && (
+            <button
+              type="button"
+              className={styles.siteHeaderLogoutButton}
+              onClick={() => void handleSignOut()}
+              disabled={isSigningOut}
+            >
+              {isSigningOut ? "로그아웃 중…" : "로그아웃"}
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setDark((d) => !d)}
@@ -100,6 +141,12 @@ export default function Header() {
           </button>
         </div>
       </div>
+
+      {signOutError && (
+        <p className={styles.siteHeaderLogoutError} role="alert">
+          로그아웃에 실패했습니다. {signOutError}
+        </p>
+      )}
 
       <div
         id="mobile-navigation"
@@ -148,6 +195,18 @@ export default function Header() {
             </NavLink>
           ))}
         </nav>
+
+        {currentUser && (
+          <button
+            type="button"
+            className={styles.siteHeaderMobileLogout}
+            onClick={() => void handleSignOut()}
+            disabled={isSigningOut}
+            tabIndex={menuOpen ? 0 : -1}
+          >
+            {isSigningOut ? "로그아웃 중…" : "로그아웃"}
+          </button>
+        )}
 
         <p className={styles.siteHeaderMobileNote}>
           Thoughts, days, and little moments.

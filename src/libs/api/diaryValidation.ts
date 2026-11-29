@@ -13,6 +13,19 @@ export function sanitizeDiaryUpdate(input: object): Omit<DiaryUpdate, "id" | "us
   ) as Omit<DiaryUpdate, "id" | "user_id">;
 }
 
+export function firstSentenceFromContent(content: unknown): string | null {
+  const body = typeof content === "string"
+    ? content
+    : Array.isArray(content)
+      ? content.filter((part): part is string => typeof part === "string").join(" ")
+      : "";
+  const normalized = body.replace(/\s+/gu, " ").trim();
+  if (!normalized) return null;
+
+  const sentence = normalized.match(/^.*?[.!?。！？．…]+(?:["'”’」』）)\]】》〉]*)?(?=\s|$)/u)?.[0];
+  return sentence?.trim() || normalized;
+}
+
 export interface DiaryFormValues {
   title: string;
   content: string;
@@ -56,7 +69,7 @@ export function toDiaryPayload(
     title: values.title.trim(),
     content: paragraphs,
     date: values.date,
-    excerpt: values.excerpt.trim() || values.content.trim().slice(0, 180),
+    excerpt: values.excerpt.trim() ? values.excerpt : values.content.trim().slice(0, 180),
     tag: values.tag.trim() || null,
     img: values.imageUrl.trim() || null,
     alt: values.alt.trim() || values.title.trim(),

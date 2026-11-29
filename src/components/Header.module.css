@@ -88,6 +88,48 @@
   color: var(--color-muted-foreground);
 }
 
+.siteHeaderLogoutButton,
+.siteHeaderMobileLogout {
+  border: 0;
+  border-bottom: 1px solid var(--color-border);
+  background: transparent;
+  color: var(--color-muted-foreground);
+  font: inherit;
+  cursor: pointer;
+  transition: color 0.2s ease, border-color 0.2s ease;
+}
+
+.siteHeaderLogoutButton {
+  min-height: 2.25rem;
+  margin-right: 0.5rem;
+  padding: 0 0.65rem;
+  font-size: 0.75rem;
+}
+
+.siteHeaderLogoutButton:hover,
+.siteHeaderMobileLogout:hover {
+  border-color: var(--color-accent);
+  color: var(--color-foreground);
+}
+
+.siteHeaderLogoutButton:disabled,
+.siteHeaderMobileLogout:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.siteHeaderMobileLogout {
+  display: none;
+}
+
+.siteHeaderLogoutError {
+  margin: 0;
+  padding: 0.35rem 1.25rem;
+  color: var(--color-foreground);
+  font-size: 0.75rem;
+  text-align: center;
+}
+
 .siteHeaderIconButton,
 .siteHeaderMenuButton {
   display: flex;
@@ -114,7 +156,9 @@
 .siteHeaderMenuButton:focus-visible,
 .siteHeaderMobileLink:focus-visible,
 .siteHeaderLogo:focus-visible,
-.siteHeaderAccountLink:focus-visible {
+.siteHeaderAccountLink:focus-visible,
+.siteHeaderLogoutButton:focus-visible,
+.siteHeaderMobileLogout:focus-visible {
   outline: 1px solid var(--color-ring);
   outline-offset: 3px;
 }
@@ -156,6 +200,19 @@
 
   .siteHeaderMenuButton {
     display: flex;
+  }
+
+  .siteHeaderLogoutButton {
+    display: none;
+  }
+
+  .siteHeaderMobileLogout {
+    display: inline-flex;
+    align-self: flex-start;
+    min-height: 2.75rem;
+    margin-top: 2rem;
+    padding: 0.65rem 0;
+    font-size: 0.8125rem;
   }
 
   .siteHeaderMobilePanel {
