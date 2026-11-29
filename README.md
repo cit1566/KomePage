@@ -56,3 +56,9 @@ Use three separate contexts: **A** (the designated author claim), **B** (signed 
 - After granting or revoking the claim, compare the existing JWT with a session refreshed via `supabase.auth.refreshSession()`. The JWT claim used by RLS can remain stale until refresh; after refresh, the grant/revocation should take effect. Do not print or share tokens.
 
 These live RLS checks require an isolated test project and are not run by `npm test`.
+
+### Pre-push secret scan
+
+Before pushing, scan **every commit that will be sent** (for example, `origin/develop...HEAD`), not only the local `.env` file or the latest commit. Check added source/config/example lines for Supabase secret keys and JWTs, GitHub tokens, private-key blocks, and credential-like assignments; also verify that no real `.env`, credential, or private-key file is tracked. Example files may contain variable names and obvious placeholders only.
+
+Keep the scan output redacted: report only the file, line, and finding category—never print the matched value. If a real secret was committed, stop the push and rotate/revoke it; deleting it in a later commit does not remove it from earlier history.
