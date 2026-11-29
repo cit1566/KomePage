@@ -6,7 +6,7 @@ import DiaryPage from "./pages/DiaryPage";
 import HomePage from "./pages/HomePage";
 import AboutPage from "./pages/AboutPage";
 import DiaryDetailPage from "./pages/DiaryDetailPage";
-import DiaryEditorPage from "./pages/DiaryEditorPage";
+import WriteDiaryPage from "./pages/WriteDiaryPage";
 import LoginPage from "./pages/LoginPage";
 import NotFoundPage from "./pages/NotFoundPage";
 
@@ -20,8 +20,8 @@ export default function App() {
           <Route path="/about" element={<AboutPage />} />
           <Route path="/diary" element={<DiaryPage />} />
           <Route path="/login" element={<LoginPage />} />
-          <Route path="/diary/write_diary" element={<DiaryEditorPage />} />
-          <Route path="/diary/:id/edit" element={<DiaryEditorPage />} />
+          <Route path="/diary/write_diary" element={<WriteDiaryPage />} />
+          <Route path="/diary/:id/edit" element={<WriteDiaryPage />} />
           <Route path="/diary/:id" element={<DiaryDetailPage />} />
 
           {/* 지정되지 않은 경로 */}
