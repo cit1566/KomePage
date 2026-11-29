@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { useDeleteDiary, useCurrentUser, useDiaries, useDiary } from "@/hooks/useDiarys";
 import styles from "./DiaryDetailPage.module.css";
 import CenterLine from "@/components/Atom/CenterLine";
+import DiaryImage from "@/components/DiaryImage";
 import { LeftArrow, RightArrow } from "@/components/Atom/SVG";
 
 const paragraphsFrom = (value: unknown) => Array.isArray(value)
@@ -48,7 +49,7 @@ export default function DiaryDetailPage() {
         </div>}
       </div>
       {deleteError && !isDeleteDialogOpen && <p className={styles.delete_error} role="alert">{deleteError}</p>}
-      {data.img && <div className={styles.detail_image}><img src={data.img} alt={data.alt ?? data.title} /></div>}
+      {data.img && <div className={styles.detail_image}><DiaryImage diary={data} alt={data.alt ?? data.title} /></div>}
       <article className={styles.diary_article}>
         <header className={styles.diary_header}>
           {data.tag && <span className={styles.diary_tag}>{data.tag}</span>}

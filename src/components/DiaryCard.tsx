@@ -3,6 +3,7 @@ import type { Diary } from "@/libs/supabase/supabase";
 import { firstSentenceFromContent } from "@/libs/api/diaryValidation";
 import { RightArrow } from "@/components/Atom/SVG";
 import styles from "./DiaryCard.module.css";
+import DiaryImage from "./DiaryImage";
 
 const FALLBACK_IMG = "/favicons.png";
 
@@ -16,14 +17,14 @@ interface MainDiaryCardProps {
 }
 
 export default function DiaryCard({ diaryData }: DiaryCardProps) {
-  const { id, img, alt, title, date, tag, excerpt } = diaryData;
+  const { id, alt, title, date, tag, excerpt } = diaryData;
   const preview = firstSentenceFromContent(diaryData.content) ?? excerpt;
 
   return (
     <Link to={`/diary/${id}`} state={{ diaryData }}>
       <article className={styles.diarycard}>
         <div className={styles.diarycard_img_box}>
-          <img src={img ?? FALLBACK_IMG} alt={alt ?? title} loading="lazy" />
+          <DiaryImage diary={diaryData} alt={alt ?? title} fallback={FALLBACK_IMG} />
         </div>
         <div className={styles.diarycard_info}>
           <span className={styles.diarycard_info_data}>{date}</span>
@@ -40,7 +41,7 @@ export function MainDiaryCard({
   diaryData,
   isLast = false,
 }: MainDiaryCardProps) {
-  const { id, img, alt, title, date, excerpt } = diaryData;
+  const { id, alt, title, date, excerpt } = diaryData;
   const preview = firstSentenceFromContent(diaryData.content) ?? excerpt;
 
   return (
@@ -51,7 +52,7 @@ export function MainDiaryCard({
         }`}
       >
         <div className={styles.recent_diaries_detail_box_img}>
-          <img src={img ?? FALLBACK_IMG} alt={alt ?? title} loading="lazy" />
+          <DiaryImage diary={diaryData} alt={alt ?? title} fallback={FALLBACK_IMG} />
         </div>
         <div className={styles.recent_diaries_inner_box}>
           <div className={styles.recent_diaries_detail_box_script}>

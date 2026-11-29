@@ -51,7 +51,15 @@ If the database must independently guarantee one specific account, apply a **new
 
 Because restrictive policies are combined with the applicable permissive policies using `AND`, these additional allowlist policies narrow current write access while preserving the existing row-owner checks and public-read policy. Use the actual Auth UID only in your local SQL Editor or a local, uncommitted migration; do not share or commit it. This fixed-UID migration has not been created or applied yet.
 
-Cover images are persisted as URLs; Storage upload is not configured.
+## Diary image Storage
+
+New attachments go to the **private** `diary-images` bucket (5 MiB maximum; JPEG, PNG, WebP or AVIF). The editor previews a selected file locally and uploads only when saving. `diaries.img` stores `storage://diary-images/<user-uid>/<object-uuid>.<ext>`, not the signed URL. Existing HTTP(S) images still use their original URLs and are **not** protected by this bucket's policy.
+
+The `diary-image` Edge Function accepts only the diary ID. It signs the validated object referenced by that row for anonymous readers of published diaries or for the Auth-verified draft owner. The signing credential stays server-side. Unpublishing blocks new anonymous links; the issued token lasts 60 seconds, but cached responses or copies can outlive the token. Uploads use `cacheControl: "0"` for browser caching; do not assume that clears the CDN cache or guarantees immediate revocation. See the Supabase Smart CDN documentation (`guides/storage/cdn/smart-cdn`).
+
+**Rollout:** First inspect existing bucket settings, project upload limits, SQL grants and RLS in the test project. Apply `20261129000300_diary_image_storage.sql` after 002 and deploy the `diary-image` Edge Function using the checked-in function configuration. Deploy the reader with uploads disabled and verify it in the test project. Only then enable uploads by building the frontend with `VITE_DIARY_IMAGE_UPLOADS=true`. Cached older clients may not display managed paths. For rollback, disable uploads first and keep the private bucket, signing checks, and reader support available for existing records. Never make the bucket public as a rollback.
+
+**Test-project acceptance checks:** (1) author uploads and views a draft cover; anonymous visitors and another account cannot obtain a signed link or download it directly, (2) publishing enables a new anonymous link, (3) unpublishing prevents new anonymous links and the previously signed URL is separately checked on the origin and CDN, (4) replacing or deleting a cover leaves the correct object accessible and the old object no longer referenced, (5) existing web URLs still display. Replacing or deleting an already-persisted cover attempts to remove its old owned object; cleanup failures or failed diary writes after an upload can leave private orphan files. `npm test` does not exercise the deployed Storage/Auth/CDN stack.
 
 ## Verification
 
@@ -60,6 +68,19 @@ npm test
 npm run lint
 npm run build
 ```
+
+### Local SQL migration tests (PGlite)
+
+Run from the repository root. Verified on Linux with Node.js `v26.12.1` and `@electric-sql/pglite@0.6.1`. This test runs separately from `npm test`, and the command installs its dependency outside the repository without changing the application lockfile.
+
+```sh
+pglite_dir=$(mktemp -d "${TMPDIR:-$HOME}/kome-pglite.XXXXXX")
+npm install --prefix "$pglite_dir" --no-save --no-package-lock @electric-sql/pglite@0.6.1
+PGLITE_MODULE="$pglite_dir/node_modules/@electric-sql/pglite/dist/index.js" \
+  node --test supabase/tests/diaryImageMigration.test.mjs
+```
+
+Verification status: **local SQL — 4/4 passed and independently reproduced** using the command above. The tests run against an isolated PostgreSQL fixture with Supabase-like schemas and roles. **Hosted integration — pending:** this result does not cover Supabase Auth, the Storage API, or CDN behavior.
 
 ### Supabase RLS integration checks (test project only)
 
@@ -74,10 +95,9 @@ order by policyname;
 
 Use three separate contexts: **A** (the intended existing account), **B** (a separate test account provisioned only in an isolated test project), and **anon**. Never use `service_role` for these checks. Record response/error and verify the row is unchanged after every denied write.
 
-- Published rows: readable by A, B, and anon; drafts: readable only by their owner.
-- Under migration 002, A and B can each write their own rows, but neither can modify the other's rows; anon cannot write.
-- If the optional fixed-UID policy is applied, B must be unable to write even B-owned rows; only A can write. Also test attempts to insert using A's `user_id` and to change ownership during update; both must fail for B.
-- With public sign-ups disabled, verify an unknown email cannot create an account or obtain a session. Do not print or share tokens.
+- **Row visibility:** published rows are readable by A, B, and anon; drafts are readable only by their owner. Anon cannot write.
+- [ ] **Single-author restriction:** verify the hosted project has an effective fixed-UID write policy for A. A must be able to create, update, and delete A-owned diaries. B must be able to sign in but must be denied diary writes, including creating or editing B-owned rows, deleting a B-owned test row, inserting with A's `user_id`, and changing ownership. Without the fixed-UID policy, migration 002 permits both users to write their own rows; that is not a pass for this check.
+- [ ] **Public sign-up disabled:** check the Auth setting separately from RLS. With a fresh email address, verify that the enabled public sign-up paths do not create a new Auth user or issue a session. Confirm A can still sign in. Do not print or share tokens.
 
 These live RLS checks require an isolated test project and are not run by `npm test`.
 

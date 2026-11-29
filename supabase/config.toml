@@ -1,0 +1,5 @@
+project_id = "komepage"
+
+[functions.diary-image]
+# Published images have anonymous readers. The function verifies draft callers itself.
+verify_jwt = false

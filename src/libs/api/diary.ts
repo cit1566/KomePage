@@ -1,5 +1,6 @@
 import { canWriteDiary } from "@/libs/auth/diaryAuthor";
 import { sanitizeDiaryUpdate } from "@/libs/api/diaryValidation";
+import { removeDiaryImageIfOwned } from "@/libs/storage/diaryImage";
 import { supabase, ensureSupabaseConfigured, type Diary, type DiaryInsert, type DiaryUpdate } from "@/libs/supabase/supabase";
 
 async function requireSignedInUser() {
@@ -74,8 +75,16 @@ export async function deleteDiary(id: string): Promise<void> {
     .delete()
     .eq("id", id)
     .eq("user_id", user.id)
-    .select("id")
+    .select("id, img")
     .maybeSingle();
   if (error) throw error;
   if (!data) throw new Error("일기를 찾을 수 없거나 삭제 권한이 없습니다.");
+  if (data.img) {
+    try {
+      await removeDiaryImageIfOwned(data.img, user.id);
+    } catch {
+      // The diary row is already deleted; cleanup failure leaves only an orphaned object.
+      console.warn("Deleted diary image cleanup failed.");
+    }
+  }
 }

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import type { ChangeEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -12,6 +13,9 @@ import {
 import { canWriteDiary } from "@/libs/auth/diaryAuthor";
 import { applyDiaryFormChange, diaryFormValuesFromDiary } from "@/libs/api/diaryForm";
 import { toDiaryPayload, validateDiary, type DiaryFormValues } from "@/libs/api/diaryValidation";
+import { diaryImageUploadsEnabled, removeDiaryImageIfOwned, uploadDiaryImage } from "@/libs/storage/diaryImage";
+import { getExternalDiaryImageUrl, getOwnedDiaryImagePath, validateDiaryImageFile } from "@/libs/storage/diaryImageRules";
+import DiaryImage from "@/components/DiaryImage";
 import styles from "./WriteDiaryPage.module.css";
 import { CheckIcon, ImgIcon, LeftArrow, UploadIcon } from "@/components/Atom/SVG";
 
@@ -74,12 +78,19 @@ export default function WriteDiaryPage() {
   const [values, setValues] = useState<DiaryFormValues>(emptyValues);
   const [isDirty, setIsDirty] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [pendingImage, setPendingImage] = useState<{ file: File; preview: string } | null>(null);
   const [isImageFieldsOpen, setIsImageFieldsOpen] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const titleRef = useRef<HTMLTextAreaElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const initialValues = diary ? diaryFormValuesFromDiary(diary) : null;
   const currentValues = isEdit && initialValues && !isDirty ? initialValues : values;
+  const storedImage = diary?.img === currentValues.imageUrl && diary.user_id
+    ? getOwnedDiaryImagePath(currentValues.imageUrl, diary.user_id)
+    : null;
+  const externalImage = getExternalDiaryImageUrl(currentValues.imageUrl);
+  const hasCover = Boolean(pendingImage || storedImage || externalImage);
   const charCount = useMemo(
     () => currentValues.content.replace(/\s/g, "").length,
     [currentValues.content],
@@ -102,6 +113,10 @@ export default function WriteDiaryPage() {
     title.style.height = `${title.scrollHeight}px`;
   }, [currentValues.title]);
 
+  useEffect(() => {
+    if (pendingImage) return () => URL.revokeObjectURL(pendingImage.preview);
+  }, [pendingImage]);
+
   const change = (key: keyof DiaryFormValues, value: string) => {
     setIsDirty(true);
     setErrorMessage("");
@@ -110,8 +125,34 @@ export default function WriteDiaryPage() {
     );
   };
 
+  const handleImageFileChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    input.value = "";
+    if (!file || !diaryImageUploadsEnabled || isSaving) return;
+
+    const validationError = validateDiaryImageFile(file);
+    if (validationError) {
+      setErrorMessage(validationError);
+      return;
+    }
+    const user = userQuery.data;
+    if (!user || !canWriteDiary(user)) {
+      setErrorMessage("이미지를 첨부하려면 로그인 상태를 확인해 주세요.");
+      return;
+    }
+    if (isEdit && !canEdit) {
+      setErrorMessage("이 일기에 이미지를 첨부할 권한이 없습니다.");
+      return;
+    }
+
+    change("imageUrl", "");
+    setPendingImage({ file, preview: URL.createObjectURL(file) });
+  };
+
   const save = async (status: "published" | "draft") => {
-    const validation = validateDiary(currentValues);
+    if (isSaveDisabled) return;
+    const validation = validateDiary(storedImage ? { ...currentValues, imageUrl: "" } : currentValues);
     if (validation) {
       setErrorMessage(validation);
       return;
@@ -129,11 +170,19 @@ export default function WriteDiaryPage() {
     setIsSaving(true);
     setErrorMessage("");
     try {
-      const payload = toDiaryPayload(currentValues, user.id, status);
+      const imageUrl = pendingImage ? (await uploadDiaryImage(pendingImage.file, user.id)).reference : currentValues.imageUrl;
+      const payload = toDiaryPayload({ ...currentValues, imageUrl }, user.id, status);
       if (isEdit && id) {
         const updated = await updateMutation.mutateAsync({ id, input: payload });
         await queryClient.invalidateQueries({ queryKey: diaryKeys.detail(updated.id) });
         await queryClient.invalidateQueries({ queryKey: authKeys.user });
+        if (initialValues?.imageUrl && initialValues.imageUrl !== imageUrl) {
+          try {
+            await removeDiaryImageIfOwned(initialValues.imageUrl, user.id);
+          } catch {
+            // The diary update has already succeeded; a failed cleanup only leaves an orphaned object.
+          }
+        }
         navigate(`/diary/${updated.id}`);
       } else {
         const created = await createMutation.mutateAsync(payload);
@@ -254,22 +303,20 @@ export default function WriteDiaryPage() {
           <button
             type="button"
             className={`${styles.write_cover} ${
-              currentValues.imageUrl ? styles.write_cover__filled : ""
+              hasCover ? styles.write_cover__filled : ""
             }`}
             onClick={() => setIsImageFieldsOpen((open) => !open)}
-            aria-label={currentValues.imageUrl ? "커버 이미지 URL 변경" : "커버 이미지 URL 추가"}
+            aria-label={hasCover ? "커버 이미지 변경" : "커버 이미지 추가"}
             aria-expanded={isImageFieldsOpen}
           >
-            {currentValues.imageUrl ? (
+            {hasCover ? (
               <>
-                <img
-                  src={currentValues.imageUrl}
-                  alt={currentValues.alt || "커버 이미지 미리보기"}
-                  className={styles.write_cover__img}
-                />
+                {storedImage && diary && !pendingImage
+                  ? <DiaryImage diary={diary} alt={currentValues.alt || "커버 이미지 미리보기"} className={styles.write_cover__img} />
+                  : <img src={pendingImage?.preview ?? externalImage ?? undefined} alt={currentValues.alt || "커버 이미지 미리보기"} referrerPolicy="no-referrer" className={styles.write_cover__img} />}
                 <div className={styles.write_cover__change}>
                   <UploadIcon />
-                  이미지 주소 변경
+                  이미지 변경
                 </div>
               </>
             ) : (
@@ -282,12 +329,32 @@ export default function WriteDiaryPage() {
 
           {isImageFieldsOpen && (
             <div className={styles.write_cover_fields}>
-              <label htmlFor="diary-image-url">커버 이미지 URL (선택)</label>
+              {diaryImageUploadsEnabled && <><input
+                ref={fileInputRef}
+                type="file"
+                className={styles.write_file_input}
+                accept=".jpg,.jpeg,.png,.webp,.avif,image/jpeg,image/png,image/webp,image/avif"
+                onChange={handleImageFileChange}
+              />
+              <button
+                type="button"
+                className={styles.write_image_upload}
+                onClick={() => fileInputRef.current?.click()}
+                disabled={isSaving}
+              >
+                이미지 파일 첨부
+              </button>
+              <p className={styles.write_image_hint}>
+                JPEG, PNG, WebP, AVIF · 5 MiB 이하
+              </p></>}
+              {hasCover && <button type="button" className={styles.write_image_upload} disabled={isSaving} onClick={() => { setPendingImage(null); change("imageUrl", ""); }}>커버 이미지 제거</button>}
+              <label htmlFor="diary-image-url">외부 이미지 URL</label>
               <input
                 id="diary-image-url"
                 type="url"
-                value={currentValues.imageUrl}
-                onChange={(event) => change("imageUrl", event.target.value)}
+                value={storedImage ? "" : currentValues.imageUrl}
+                disabled={isSaving}
+                onChange={(event) => { setPendingImage(null); change("imageUrl", event.target.value); }}
                 placeholder="https://..."
               />
               <label htmlFor="diary-image-alt">이미지 설명 (선택)</label>
