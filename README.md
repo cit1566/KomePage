@@ -36,3 +36,23 @@ npm test
 npm run lint
 npm run build
 ```
+
+### Supabase RLS integration checks (test project only)
+
+Before testing, verify the live `diaries` columns (`id`, `user_id`, `status` and the fields in `database.types.ts`), review RLS and SQL grants, then apply the migration. To inspect current policies in the Supabase SQL Editor:
+
+```sql
+select policyname, permissive, roles, cmd, qual, with_check
+from pg_policies
+where schemaname = 'public' and tablename = 'diaries'
+order by policyname;
+```
+
+Use three separate contexts: **A** (the designated author claim), **B** (signed in, no author claim), and **anon**. Never use `service_role` for these checks. Record the response/error and verify the row is unchanged after every denied write.
+
+- Published rows: readable by A, B, and anon; drafts: readable only by A.
+- A can create, update, and delete A-owned rows. B and anon cannot write.
+- B cannot read, update, or delete A's draft; attempts to insert with A's `user_id` or change row ownership must fail.
+- After granting or revoking the claim, compare the existing JWT with a session refreshed via `supabase.auth.refreshSession()`. The JWT claim used by RLS can remain stale until refresh; after refresh, the grant/revocation should take effect. Do not print or share tokens.
+
+These live RLS checks require an isolated test project and are not run by `npm test`.
