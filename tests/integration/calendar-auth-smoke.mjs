@@ -1,5 +1,5 @@
 // Runs the calendar migration and browser SDK against disposable GoTrue + PostgREST + PostgreSQL.
-// No external project, existing Docker services, user accounts, or application secrets are used.
+// Uses only locally created services and accounts. Opt-in source mode reads approved schedule metadata without logging it.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHmac, randomBytes, randomUUID } from 'node:crypto';
@@ -10,6 +10,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { createClient } from '@supabase/supabase-js';
 import { createCalendarApi } from '../../src/libs/api/calendarBookings.ts';
+import { bookingsByDate } from '../../src/libs/calendar.ts';
 
 const images = { postgres: 'postgres:17-alpine', auth: 'supabase/gotrue:v2.185.0', rest: 'postgrest/postgrest:v14.6' };
 const testId = `kome-calendar-${randomBytes(5).toString('hex')}`;
@@ -23,7 +24,32 @@ const password = randomBytes(18).toString('hex');
 const env = (vars) => Object.entries(vars).flatMap(([key, value]) => ['-e', `${key}=${value}`]);
 let phase = 'Docker preflight';
 const resources = [];
+let networkCreated = false;
 let fixtureDirectory;
+const args = process.argv.slice(2);
+const realSource = args[0] === '--approved-source' && args.length === 3;
+if (args.length && !realSource) {
+  console.error('Usage: node tests/integration/calendar-auth-smoke.mjs [--approved-source JOBS_FILE APPROVALS_FILE]');
+  process.exit(2);
+}
+
+function approvedExpected(source, approvals) {
+  const catalog = JSON.parse(readFileSync(approvals, 'utf8'));
+  assert.equal(catalog.length, 1);
+  const [item] = catalog;
+  assert.equal(Object.hasOwn(item, 'description'), false);
+  const jobs = JSON.parse(readFileSync(source, 'utf8')).jobs;
+  const matches = jobs.filter((job) => job.id === item.job_id);
+  assert.equal(matches.length, 1);
+  const [job] = matches;
+  assert.equal(job.enabled, true);
+  assert.equal(job.state, 'scheduled');
+  const kst = new Date(Date.parse(job.next_run_at) + 9 * 60 * 60_000);
+  assert.equal(kst.getUTCDay(), 6);
+  const date = kst.toISOString().slice(0, 10);
+  const time = kst.toISOString().slice(11, 16);
+  return { id: item.id, title: item.title, date, time, repeat: 'weekly', editable: false };
+}
 
 function docker(args, input) {
   const result = spawnSync('docker', args, { input, encoding: 'utf8', timeout: 25_000 });
@@ -55,8 +81,15 @@ function start(name, image, vars, publish) {
 }
 
 try {
+  phase = 'Approved-source expectation';
+  const expectedFromSource = realSource ? approvedExpected(args[1], args[2]) : null;
+  phase = 'Docker preflight';
+  assert.equal(Object.hasOwn(process.env, 'DOCKER_HOST'), false);
+  assert.equal(docker(['context', 'show']), 'default');
+  assert.equal(docker(['context', 'inspect', 'default', '--format', '{{.Endpoints.docker.Host}}']), 'unix:///var/run/docker.sock');
   for (const image of Object.values(images)) docker(['image', 'inspect', image]);
   docker(['network', 'create', testId]);
+  networkCreated = true;
   phase = 'Isolated PostgreSQL and migration';
   start(db, images.postgres, { POSTGRES_PASSWORD: adminPassword });
   await ready(() => docker(['exec', db, 'pg_isready', '-h', '127.0.0.1', '-U', 'postgres']).includes('accepting connections'));
@@ -72,25 +105,35 @@ try {
     alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
     alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;`);
   sql(readFileSync(new URL('../../supabase/migrations/20261130000100_calendar_bookings.sql', import.meta.url), 'utf8'));
-  const syncedId = randomUUID();
-  phase = 'Approved fixture export and private SQL import';
-  fixtureDirectory = mkdtempSync(join(tmpdir(), 'kome-calendar-smoke-'));
-  const source = join(fixtureDirectory, 'jobs.json');
-  const approval = join(fixtureDirectory, 'approvals.json');
-  const sourceId = randomBytes(6).toString('hex');
-  writeFileSync(source, JSON.stringify({ jobs: [{ id: sourceId, enabled: true, state: 'scheduled', repeat: { times: null },
-    timezone: 'UTC', schedule: { kind: 'cron', expr: '30 15 * * 4' }, next_run_at: '2026-12-31T15:30:00Z', prompt: 'NEVER_EXPORTED',
-  }] }), { mode: 0o600 });
-  writeFileSync(approval, JSON.stringify([{ job_id: sourceId, id: syncedId, title: 'Hermes fixture' }]), { mode: 0o600 });
+  const syncedId = expectedFromSource?.id ?? randomUUID();
+  phase = realSource ? 'Approved-source export and isolated SQL import' : 'Fixture export and isolated SQL import';
+  let [source, approval] = args.slice(1);
+  if (!realSource) {
+    fixtureDirectory = mkdtempSync(join(tmpdir(), 'kome-calendar-smoke-'));
+    source = join(fixtureDirectory, 'jobs.json');
+    approval = join(fixtureDirectory, 'approvals.json');
+    const sourceId = randomBytes(6).toString('hex');
+    writeFileSync(source, JSON.stringify({ jobs: [{ id: sourceId, enabled: true, state: 'scheduled', repeat: { times: null },
+      timezone: 'UTC', schedule: { kind: 'cron', expr: '30 15 * * 4' }, next_run_at: '2026-12-31T15:30:00Z', prompt: 'NEVER_EXPORTED',
+    }] }), { mode: 0o600 });
+    writeFileSync(approval, JSON.stringify([{ job_id: sourceId, id: syncedId, title: 'Hermes fixture' }]), { mode: 0o600 });
+  }
   const result = spawnSync(process.execPath, [fileURLToPath(new URL('../../scripts/export-calendar-hermes.mjs', import.meta.url)),
     source, approval, '--snapshot'], { encoding: 'utf8', timeout: 10_000 });
   assert.equal(result.status, 0);
-  assert.doesNotMatch(result.stdout, /NEVER_EXPORTED/);
-  const applySnapshot = () => docker(['exec', '-i', '-e', `CALENDAR_SNAPSHOT=${result.stdout.trim()}`, db,
-    'psql', '-X', '-qAt', '-v', 'ON_ERROR_STOP=1', '-U', 'postgres'],
-  "\\getenv snapshot CALENDAR_SNAPSHOT\nselect calendar_private.replace_hermes_snapshot(:'snapshot'::jsonb);\n");
+  if (realSource) {
+    assert.deepEqual(JSON.parse(result.stdout), [{ id: syncedId, title: expectedFromSource.title,
+      starts_on: expectedFromSource.date, starts_at: expectedFromSource.time }]);
+  } else assert.doesNotMatch(result.stdout, /NEVER_EXPORTED/);
+  // Hex encoding keeps the JSON out of argv and avoids interpolating arbitrary SQL strings.
+  const snapshotHex = Buffer.from(result.stdout, 'utf8').toString('hex');
+  const applySnapshot = () => sql(`select calendar_private.replace_hermes_snapshot(convert_from(decode('${snapshotHex}', 'hex'), 'UTF8')::jsonb);`);
+  const snapshotVersion = () => sql("select concat_ws(':', xmin::text, ctid::text) from public.calendar_bookings where source = 'hermes';");
   applySnapshot();
+  const firstVersion = snapshotVersion();
+  assert.match(firstVersion, /^\d+:\(\d+,\d+\)$/);
   applySnapshot();
+  assert.equal(snapshotVersion(), firstVersion);
 
   phase = 'Start isolated GoTrue';
   start(auth, images.auth, {
@@ -145,9 +188,23 @@ try {
   const deny = createCalendarApi(visitor);
   assert.equal(await allow.canEdit(), true);
   assert.equal(await deny.canEdit(), false);
-  assert.deepEqual(await pub.list(), [{
+  const expected = expectedFromSource ?? {
     id: syncedId, title: 'Hermes fixture', date: '2027-01-01', time: '00:30', repeat: 'weekly', editable: false,
-  }]);
+  };
+  const publicRows = await pub.list();
+  assert.deepEqual(publicRows, [expected]);
+  if (realSource) {
+    phase = 'Approved-source public field projection and KST recurrence';
+    const { data, error } = await anon.from('calendar_bookings').select('*');
+    assert.equal(error, null);
+    assert.deepEqual(data, [{ id: expected.id, title: expected.title, description: null,
+      starts_on: expected.date, starts_at: `${expected.time}:00`, recurrence: 'weekly', ends_on: null, source: 'hermes' }]);
+    const day = (offset) => new Date(Date.parse(expected.date) + offset * 86_400_000).toISOString().slice(0, 10);
+    const occurrences = bookingsByDate(publicRows, [-7, 0, 1, 7, 14].map(day));
+    assert.deepEqual([...occurrences.keys()], [day(0), day(7), day(14)]);
+    for (const entries of occurrences.values()) assert.deepEqual(entries, [expected]);
+  }
+  phase = 'Anonymous and authenticated write policy';
   const id = randomUUID();
   const draft = { title: 'Smoke fixture', date: '2027-01-01', time: '08:30', repeat: 'weekly', until: '2027-01-15' };
   await allow.create(draft, id);
@@ -176,10 +233,13 @@ try {
   assert.equal(await allow.canEdit(), false);
   await assert.rejects(allow.create(draft, randomUUID()));
   console.log('Isolated GoTrue + PostgREST + PostgreSQL: role matrix, CRUD/readback, synced protection and revocation OK.');
+  console.log(realSource
+    ? 'Approved real source: one exact anonymous row, no description or source internals, Saturday KST recurrence, identical reapply without row update.'
+    : 'Synthetic source fixture: exact KST month/year rollover and identical reapply without row update.');
 } catch (error) {
   // Don't dump requests, response objects, JWTs, credential-bearing Docker args or service logs.
   console.error(`Calendar smoke failed during ${phase}: ${error.name}${error.code ? ` (${error.code})` : ''}`);
-  for (const [service, container] of [['Auth', auth], ['REST', rest]]) {
+  for (const [service, container] of [['Auth', auth], ['REST', rest]].filter(([, name]) => resources.includes(name))) {
     const status = spawnSync('docker', ['inspect', '--format', '{{.State.Status}}', container], { encoding: 'utf8', timeout: 5000 });
     if (status.status === 0) {
       console.error(`${service} container: ${status.stdout.trim()}`);
@@ -199,5 +259,5 @@ try {
 } finally {
   if (fixtureDirectory) rmSync(fixtureDirectory, { recursive: true, force: true });
   for (const name of resources.reverse()) spawnSync('docker', ['rm', '-fv', name], { stdio: 'ignore', timeout: 10_000 });
-  spawnSync('docker', ['network', 'rm', testId], { stdio: 'ignore', timeout: 10_000 });
+  if (networkCreated) spawnSync('docker', ['network', 'rm', testId], { stdio: 'ignore', timeout: 10_000 });
 }

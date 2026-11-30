@@ -23,11 +23,17 @@ node tests/integration/calendar-auth-smoke.mjs
 ```
 
 - `npm test`: PGlite에서 실제 마이그레이션을 실행해 grants/RLS와 스냅샷 교체를 검증한다. 별도 SDK 테스트는 테스트용 HTTP 응답을 주입하며, 실제 Auth 검증을 대체하지 않는다. 라우트 SSR 테스트는 미리 채운 테스트용 쿼리 데이터만 사용한다.
-- 별도 smoke test는 정해진 이미지를 임시 Docker 네트워크로 생성하고 자동 정리한다. PostgreSQL은 호스트에 포트를 열지 않으며 Auth/REST는 임의 루프백 포트만 사용한다. 테스트 계정/비밀을 매번 생성하고 실제 GoTrue 로그인 토큰으로 PostgREST RPC, 편집·조회·RLS 거부를 확인한다. 캘린더 단독 스택이며 전체 Supabase 플랫폼 또는 운영 Auth 설정 검증으로 간주하지 않는다.
+- 별도 smoke test는 로컬 기본 Docker 소켓과 정해진 로컬 이미지만 사용해 임시 스택을 생성하고 정리한다. PostgreSQL은 호스트에 포트를 열지 않으며 Auth/REST는 임의 루프백 포트만 사용한다. 테스트 계정/비밀을 매번 생성하고 실제 GoTrue 로그인 토큰으로 PostgREST RPC, 편집·조회·RLS 거부를 확인한다. 기본 모드는 가상 원천으로 KST 연·월 경계와 멱등성을 검증한다. 캘린더 단독 스택이며 전체 Supabase 플랫폼 또는 운영 Auth 설정 검증으로 간주하지 않는다.
 
 ## 승인된 Hermes 메타데이터 가져오기 — 로컬 전용
 
-이 작업에서 실제 로컬 Scheduled Jobs 저장소를 읽어 `activeWeekly=3`, `supportedWeekly=3`, `approved=0`, `publishable=0`을 확인했다. 집계는 저장소 전체 기준이며, 어느 작업이 주간 조사·검토인지 혹은 그 작업의 공개가 승인됐는지를 증명하지 않는다. 운영 스케줄 실행·변경, 실제 작업 내보내기, 외부 게시 및 DB 연결은 하지 않았다. 권한 있는 소유자가 매핑을 승인하기 전에는 실제 스케줄 행을 생성하지 않는다.
+2026-11-30 승인 목록으로 실제 로컬 Scheduled Jobs 저장소를 읽어 `activeWeekly=3`, `supportedWeekly=3`, `approved=1`, `publishable=1`, `missing=0`, `unsupported=0`을 확인했다. 승인된 토요일 일정 1건만 임시 격리 DB에 적재했으며, 익명 응답의 정확한 공개 제목·KST 날짜와 시각, 설명·원천 내부 필드의 미노출, 다른 작업 제외, 주간 반복 및 재적용 시 행 미갱신을 확인했다. 원천과 승인 파일의 바이트는 검증 전후 동일했고 테스트 스택은 제거했다. 운영 스케줄 변경·실행, 외부 게시, 운영 DB 연결은 하지 않았다.
+
+위 승인 1건(토요일, 설명 미승인)을 재검증하려면 보호된 비공개 입력 경로를 `JOBS_FILE`, `APPROVALS_FILE`에 지정하고 아래 명령을 별도로 실행한다. 이 테스트는 임시 스택을 새로 만들며, 승인 값이나 작업 원문을 출력하지 않는다. 일반 승인 목록의 dry-run에는 아래 2단계 exporter를 사용한다.
+
+```sh
+node tests/integration/calendar-auth-smoke.mjs --approved-source "$JOBS_FILE" "$APPROVALS_FILE"
+```
 
 1. 작업 소유자가 주간 조사·검토의 **정확한 원천 작업 ID**, 임의로 생성한 별도 공개 UUID, 공개 제목·선택적 설명 및 일정 공개 범위를 비공개 경로에서 확인한다. 고정 주간 cron(요일 하나, 일정한 시·분), 무기한 반복, `UTC` 또는 `Asia/Seoul`만 지원한다. 원천에 시간대가 없으면 승인 카탈로그의 `source_timezone`에 운영자가 확인한 상속 시간대를 명시한다. 카탈로그는 저장소·웹·테스트 보고서에 올리지 않는다.
 2. 원천이 맞는지 읽기 전용으로 확인한다. 이 경로는 작업을 실행하거나 수정할 수 있는 Hermes CLI를 호출하지 않는다. 원천 ID/제목/시간/프롬프트/전송정보를 출력하지 않는다.
