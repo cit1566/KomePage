@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useDeleteDiary, useCurrentUser, useDiaries, useDiary } from "@/hooks/useDiarys";
 import styles from "./DiaryDetailPage.module.css";
@@ -13,12 +13,19 @@ const displayDate = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value) ? value
 
 export default function DiaryDetailPage() {
   const { id } = useParams();
+  return <DiaryDetail key={id} id={id} />;
+}
+
+function DiaryDetail({ id }: { id: string | undefined }) {
   const navigate = useNavigate();
   const { data, isLoading, error } = useDiary(id);
   const { data: diaries } = useDiaries();
   const { data: user } = useCurrentUser();
   const deleteMutation = useDeleteDiary();
-  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  const deleteButtonRef = useRef<HTMLButtonElement>(null);
+  const deleteTargetRef = useRef<string | null>(null);
   const [deleteError, setDeleteError] = useState("");
   if (isLoading) return <main className={styles.diary_detail_page} aria-live="polite"><p>일기를 불러오는 중...</p></main>;
   if (error || !data) return <main className={styles.diary_detail_page}><p role="alert">일기를 찾을 수 없거나 읽을 권한이 없습니다.</p><Link to="/diary">목록으로 돌아가기</Link></main>;
@@ -29,10 +36,21 @@ export default function DiaryDetailPage() {
   const previous = index >= 0 ? entries[index + 1] : undefined;
   const next = index > 0 ? entries[index - 1] : undefined;
   const canManage = Boolean(user && user.id === data.user_id);
+  const openDeleteDialog = () => {
+    const dialog = dialogRef.current;
+    if (!dialog || dialog.open) return;
+    deleteTargetRef.current = data.id;
+    setDeleteError("");
+    deleteButtonRef.current?.focus();
+    dialog.showModal();
+    cancelRef.current?.focus();
+  };
   const remove = async () => {
+    const target = deleteTargetRef.current;
+    if (!dialogRef.current?.open || !canManage || target !== data.id || deleteMutation.isPending) return;
     setDeleteError("");
     try {
-      await deleteMutation.mutateAsync(data.id);
+      await deleteMutation.mutateAsync(target);
       navigate("/diary", { replace: true });
     } catch (deleteError) {
       setDeleteError(deleteError instanceof Error ? deleteError.message : "삭제하지 못했습니다.");
@@ -45,10 +63,10 @@ export default function DiaryDetailPage() {
         <Link className={styles.link_box} to="/diary"><LeftArrow />모든 일기</Link>
         {canManage && <div className={styles.diary_actions}>
           <Link to={`/diary/${data.id}/edit`}>수정</Link>
-          <button type="button" onClick={() => { setDeleteError(""); setIsDeleteDialogOpen(true); }} disabled={deleteMutation.isPending}>삭제</button>
+          <button type="button" ref={deleteButtonRef} onClick={openDeleteDialog} disabled={deleteMutation.isPending}>삭제</button>
         </div>}
       </div>
-      {deleteError && !isDeleteDialogOpen && <p className={styles.delete_error} role="alert">{deleteError}</p>}
+
       {data.img && <div className={styles.detail_image}><DiaryImage diary={data} alt={data.alt ?? data.title} /></div>}
       <article className={styles.diary_article}>
         <header className={styles.diary_header}>
@@ -67,20 +85,20 @@ export default function DiaryDetailPage() {
         {previous ? <Link className={styles.diary_befor_page} to={`/diary/${previous.id}`}><span><LeftArrow />이전 일기</span><span>{previous.title}</span></Link> : <div className={styles.emptyButton} />}
         {next ? <Link className={styles.diary_next_page} to={`/diary/${next.id}`}><span>다음 일기<RightArrow /></span><span>{next.title}</span></Link> : <div className={styles.emptyButton} />}
       </div>
-      {isDeleteDialogOpen && <div className={styles.delete_overlay}>
-        <section className={styles.delete_dialog} role="alertdialog" aria-modal="true" aria-labelledby="delete-title" aria-describedby="delete-description">
+      {canManage && <dialog ref={dialogRef} className={styles.delete_dialog} role="alertdialog" aria-labelledby="delete-title" aria-describedby="delete-description"
+        onCancel={(event) => { if (deleteMutation.isPending) event.preventDefault(); }}
+        onClose={() => { deleteTargetRef.current = null; deleteButtonRef.current?.focus(); }}>
           <p className={styles.delete_eyebrow}>PERMANENT ACTION</p>
           <h2 id="delete-title">이 일기를 삭제할까요?</h2>
           <p id="delete-description">삭제한 기록은 복구할 수 없습니다. 계속 진행할까요?</p>
           {deleteError && <p className={styles.delete_error} role="alert">{deleteError}</p>}
           <div className={styles.delete_dialog_actions}>
-            <button type="button" onClick={() => setIsDeleteDialogOpen(false)} disabled={deleteMutation.isPending}>취소</button>
+            <button type="button" ref={cancelRef} onClick={() => dialogRef.current?.close()} disabled={deleteMutation.isPending}>취소</button>
             <button type="button" className={styles.delete_confirm_button} onClick={() => void remove()} disabled={deleteMutation.isPending}>
               {deleteMutation.isPending ? "삭제 중..." : "삭제하기"}
             </button>
           </div>
-        </section>
-      </div>}
+      </dialog>}
     </main>
   );
 }
