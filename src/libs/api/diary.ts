@@ -12,32 +12,31 @@ async function requireSignedInUser() {
   return data.user;
 }
 
-export async function fetchDiaries(): Promise<Diary[]> {
+export async function fetchDiaries(viewer: string | null, signal: AbortSignal): Promise<Diary[]> {
   ensureSupabaseConfigured();
-  const { data: authData } = await supabase.auth.getUser();
   let query = supabase.from("diaries").select("*");
-  if (authData.user) {
-    query = query.or(`status.eq.published,user_id.eq.${authData.user.id}`);
+  if (viewer) {
+    query = query.or(`status.eq.published,user_id.eq.${viewer}`);
   } else {
     query = query.eq("status", "published");
   }
   const { data, error } = await query
     .order("date", { ascending: false })
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: false })
+    .abortSignal(signal);
   if (error) throw error;
-  return data;
+  return data.filter((entry) => entry.status === "published" || Boolean(viewer && entry.user_id === viewer));
 }
 
-export async function fetchDiary(id: string): Promise<Diary | null> {
+export async function fetchDiary(id: string, viewer: string | null, signal: AbortSignal): Promise<Diary | null> {
   ensureSupabaseConfigured();
-  const { data: authData } = await supabase.auth.getUser();
   let query = supabase.from("diaries").select("*").eq("id", id);
-  query = authData.user
-    ? query.or(`status.eq.published,user_id.eq.${authData.user.id}`)
+  query = viewer
+    ? query.or(`status.eq.published,user_id.eq.${viewer}`)
     : query.eq("status", "published");
-  const { data, error } = await query.maybeSingle();
+  const { data, error } = await query.abortSignal(signal).maybeSingle();
   if (error) throw error;
-  return data;
+  return data && (data.status === "published" || Boolean(viewer && data.user_id === viewer)) ? data : null;
 }
 
 export async function createDiary(input: Omit<DiaryInsert, "user_id">): Promise<Diary> {

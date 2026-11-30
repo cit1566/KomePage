@@ -1,7 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { useQueryClient } from "@tanstack/react-query";
-import { authKeys } from "@/hooks/useDiarys";
 import { createEmailOtpSignInOptions } from "@/libs/auth/loginOptions";
 import { ensureSupabaseConfigured, supabase } from "@/libs/supabase/supabase";
 import { LeftArrow, RightArrow } from "@/components/Atom/SVG";
@@ -14,7 +12,6 @@ export default function LoginPage() {
   const [isSending, setIsSending] = useState(false);
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
   const rawReturnTo = searchParams.get("returnTo") ?? "/diary";
   const returnTo = rawReturnTo.startsWith("/") && !rawReturnTo.startsWith("//") ? rawReturnTo : "/diary";
 
@@ -38,13 +35,10 @@ export default function LoginPage() {
 
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
-      if (event === "SIGNED_IN") {
-        void queryClient.invalidateQueries({ queryKey: authKeys.user });
-        void navigate(returnTo, { replace: true });
-      }
+      if (event === "SIGNED_IN") void navigate(returnTo, { replace: true });
     });
     return () => subscription.unsubscribe();
-  }, [navigate, queryClient, returnTo]);
+  }, [navigate, returnTo]);
 
   return (
     <main className={styles.login_page}>

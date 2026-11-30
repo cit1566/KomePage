@@ -67,7 +67,8 @@ function displayDate(value: string): string {
 
 export default function WriteDiaryPage() {
   const { id } = useParams();
-  return <DiaryEditor key={id ?? "new-diary"} id={id} />;
+  const user = useCurrentUser();
+  return <DiaryEditor key={`${user.data?.id ?? "anonymous"}:${id ?? "new-diary"}`} id={id} />;
 }
 
 function DiaryEditor({ id }: { id: string | undefined }) {
