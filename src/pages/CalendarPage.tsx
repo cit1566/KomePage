@@ -1,8 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useDiaries } from '@/hooks/useDiarys';
-import { calendarDays, dateKey, shiftMonth } from '@/libs/calendar';
-import type { Diary } from '@/libs/supabase/supabase';
+import { calendarDays, dateKey, diariesByDate, shiftMonth } from '@/libs/calendar';
 import styles from './CalendarPage.module.css';
 
 const week = ['일', '월', '화', '수', '목', '금', '토'];
@@ -13,16 +12,7 @@ export default function CalendarPage() {
   const [selected, setSelected] = useState<string | null>(today);
   const days = calendarDays(month);
   const { data, isPending, isError, refetch } = useDiaries();
-  const entries = useMemo(() => {
-    const byDate = new Map<string, Diary[]>();
-    for (const diary of data ?? []) {
-      const date = diary.date.replaceAll('.', '-');
-      const list = byDate.get(date) ?? [];
-      list.push(diary);
-      byDate.set(date, list);
-    }
-    return byDate;
-  }, [data]);
+  const entries = useMemo(() => diariesByDate(data ?? []), [data]);
 
   const move = (direction: number) => {
     const next = shiftMonth(month, direction);
@@ -37,7 +27,7 @@ export default function CalendarPage() {
   return <main className={styles.page}>
     <p className={styles.kicker}>JOURNAL ARCHIVE</p>
     <h1>캘린더</h1>
-    <p className={styles.intro}>달력에서 날짜를 골라 그날의 일기를 확인해요.</p>
+    <p className={styles.intro}>달력에서 날짜를 골라 그날의 일기를 확인해요. 일정 등록과 외부 캘린더 동기화는 지원하지 않아요.</p>
     <section className={styles.panel} aria-label="일기 달력">
       <div className={styles.toolbar}>
         <button type="button" onClick={() => move(-1)} aria-label="이전 달" disabled={month.year <= 1 && month.month === 1}>‹</button>

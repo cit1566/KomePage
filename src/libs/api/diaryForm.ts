@@ -1,4 +1,5 @@
 import type { DiaryFormValues } from "./diaryValidation.ts";
+import { normalizeDiaryDate } from "../calendar.ts";
 
 export interface DiaryFormRecord {
   title?: unknown;
@@ -16,14 +17,6 @@ function text(value: unknown): string {
   return typeof value === "string" ? value : "";
 }
 
-function dateInputValue(value: unknown): string {
-  const date = text(value).slice(0, 10);
-  const match = date.match(/^(\d{4})[.-](\d{1,2})[.-](\d{1,2})$/);
-  return match
-    ? `${match[1]}-${match[2].padStart(2, "0")}-${match[3].padStart(2, "0")}`
-    : date.replaceAll(".", "-");
-}
-
 function contentText(value: unknown): string {
   if (typeof value === "string") return value;
   if (!Array.isArray(value)) return "";
@@ -34,7 +27,7 @@ export function diaryFormValuesFromDiary(diary: DiaryFormRecord): DiaryFormValue
   return {
     title: text(diary.title),
     content: contentText(diary.content),
-    date: dateInputValue(diary.date),
+    date: normalizeDiaryDate(diary.date) ?? "",
     excerpt: text(diary.excerpt),
     tag: text(diary.tag),
     imageUrl: text(diary.img),

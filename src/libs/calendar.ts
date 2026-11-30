@@ -1,5 +1,30 @@
 export type Month = { year: number; month: number };
 
+export function normalizeDiaryDate(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const match = /^(\d{4})([.-])(\d{1,2})\2(\d{1,2})(?:[T ]\d{2}:\d{2}.*)?$/.exec(value.trim());
+  if (!match) return null;
+  const [, yearText, , monthText, dayText] = match;
+  const [year, month, day] = [Number(yearText), Number(monthText), Number(dayText)];
+  if (year < 1 || month < 1 || month > 12 || day < 1) return null;
+  const date = new Date(0);
+  date.setUTCFullYear(year, month - 1, day);
+  if (date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return null;
+  return `${yearText}-${monthText.padStart(2, '0')}-${dayText.padStart(2, '0')}`;
+}
+
+export function diariesByDate<T extends { date: unknown }>(entries: readonly T[]): Map<string, T[]> {
+  const result = new Map<string, T[]>();
+  for (const entry of entries) {
+    const date = normalizeDiaryDate(entry.date);
+    if (!date) continue;
+    const bucket = result.get(date);
+    if (bucket) bucket.push(entry);
+    else result.set(date, [entry]);
+  }
+  return result;
+}
+
 export function dateKey(date: Date) {
   return `${String(date.getFullYear()).padStart(4, '0')}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 }
