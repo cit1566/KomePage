@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { calendarBoardDays } from '../src/libs/calendar.ts';
 import { calendarDays, dateKey, diariesByDate, normalizeDiaryDate, shiftMonth } from '../src/libs/calendar.ts';
 
 test('leap February includes 29 dates aligned to Sunday-first weeks', () => {
@@ -25,4 +26,13 @@ test('calendar cells match legacy dotted and unpadded diary dates without shifti
   assert.equal(diariesByDate(entries).size, 1);
   assert.equal(normalizeDiaryDate('2024.2.29'), '2024-02-29');
   for (const invalid of ['0000-01-01', '2026-13-01', '2026-04-31', '2026-03-091', null]) assert.equal(normalizeDiaryDate(invalid), null);
+});
+test('the six-week board includes navigable adjacent dates without leaving the supported year range', () => {
+  const january = calendarBoardDays({ year: 2027, month: 1 });
+  assert.equal(january.length, 42);
+  assert.equal(january[0], '2026-12-27');
+  assert.equal(january[41], '2027-02-06');
+  assert.equal(calendarBoardDays({ year: 2024, month: 2 }).includes('2024-02-29'), true);
+  assert.equal(calendarBoardDays({ year: 1, month: 1 })[0], null);
+  assert.equal(calendarBoardDays({ year: 9999, month: 12 })[41], null);
 });

@@ -1,39 +1,72 @@
-.page { width: min(100%, 50rem); padding: clamp(2rem, 6vw, 5rem) 0 1rem; }
-.kicker { margin: 0 0 .5rem; color: var(--color-note); font-size: .75rem; letter-spacing: .16em; }
-.page h1 { margin: 0; font-size: clamp(2rem, 7vw, 3.5rem); }
-.intro { margin: .65rem 0 1.5rem; color: var(--color-secondary-foreground); }
-.panel { border: 1px solid var(--color-border); padding: clamp(.25rem, 2vw, 1.25rem); }
-.toolbar { display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: .25rem; margin-bottom: .5rem; }
-.toolbar h2 { margin: 0; text-align: center; font-size: clamp(1rem, 3vw, 1.35rem); }
-.page button { min-height: 2.75rem; border: 1px solid var(--color-border); background: var(--color-card); color: var(--color-foreground); padding: 0 .6rem; font: inherit; cursor: pointer; }
-.toolbar button { min-width: 2.75rem; }
+.page {
+  --calendar-accent: color-mix(in srgb, var(--accent) 48%, var(--foreground));
+  --calendar-rule: color-mix(in srgb, var(--border) 88%, var(--foreground));
+  width: min(100%, 64rem);
+  min-width: 0;
+  margin-inline: auto;
+  padding-bottom: clamp(2rem, 6vw, 5rem);
+}
+.hero { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; padding: clamp(2.75rem, 7vw, 4.75rem) 0 clamp(2rem, 5vw, 3.25rem); border-bottom: 1px solid var(--border); }
+.kicker, .selectionLabel, .summary > span { margin: 0; color: var(--calendar-accent); font-size: .6875rem; font-weight: 650; letter-spacing: .16em; text-transform: uppercase; }
+.hero h1 { margin: .55rem 0 0; font: 600 clamp(2.4rem, 7vw, 4.75rem)/1.13 var(--font-display); letter-spacing: -.05em; }
+.intro { margin: 1.15rem 0 0; color: var(--secondary-foreground); font-size: .9375rem; line-height: 1.75; word-break: keep-all; }
+.summary { display: grid; flex: 0 0 auto; gap: .45rem; text-align: right; }
+.summary > strong { font: 500 clamp(1.8rem, 4.5vw, 2.75rem)/1 var(--font-display); }
+.layout { display: grid; grid-template-columns: minmax(0, 2.5fr) minmax(14rem, 1fr); gap: clamp(2rem, 5vw, 4.25rem); align-items: start; padding-top: clamp(2rem, 5vw, 3.25rem); }
+.panel, .selection { min-width: 0; }
+.toolbar { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: .5rem; margin-bottom: 1.3rem; }
+.toolbar h2 { margin: 0; display: flex; align-items: baseline; gap: .37rem; white-space: nowrap; color: var(--secondary-foreground); font: 550 .82rem/1 var(--font-sans); }
+.toolbar h2 strong { color: var(--foreground); font: 500 clamp(2.3rem, 5vw, 3.25rem)/1 var(--font-display); }
+.controls { display: flex; gap: .25rem; }
+.page button { min-height: 2.75rem; border: 1px solid var(--calendar-rule); background: transparent; color: var(--foreground); padding: 0 .65rem; font: inherit; font-size: .82rem; cursor: pointer; }
+.controls button { min-width: 2.75rem; }
+.controls button[aria-label] { font-size: 1.25rem; }
 .page button:disabled { opacity: .5; cursor: default; }
-.page :is(button, a):focus-visible { outline: 2px solid var(--color-foreground); outline-offset: 1px; }
-.calendar { width: 100%; table-layout: fixed; border-collapse: collapse; text-align: center; }
-.calendar th { font-size: .8rem; color: var(--color-secondary-foreground); padding: .6rem 0; }
-.calendar td { height: 7.25rem; vertical-align: top; padding: .2rem; border: 1px solid var(--color-border); }
-.calendar td:empty { background: var(--color-muted); }
-.calendar [data-selected] { background: var(--color-secondary); }
-.calendar .dateButton {
-  width: 100%; padding: .2rem; display: flex; align-items: center; justify-content: space-around;
-  gap: .1rem; min-height: 2rem; background: transparent; border-color: transparent; font-size: .85rem;
-}
-.calendar .dateButton[aria-pressed='true'] { background: var(--color-primary); color: var(--color-primary-foreground); }
-.calendar .dateButton[aria-current='date'] > span:first-child { text-decoration: underline; font-weight: 650; }
-.count { font-size: .68rem; }
-.previews { display: grid; gap: .15rem; margin-top: .2rem; }
-.calendar .preview, .calendar .more {
-  min-height: 1.4rem; min-width: 0; width: 100%; padding: .12rem .3rem; overflow: hidden;
-  text-overflow: ellipsis; white-space: nowrap; text-align: start; font-size: .74rem;
-}
-.calendar .more { background: transparent; border-color: transparent; text-decoration: underline; }
+.page :is(button, a):focus-visible { outline: 2px solid var(--foreground); outline-offset: 1px; }
+.calendar { width: 100%; table-layout: fixed; border-collapse: collapse; }
+.calendar th { padding: .55rem .42rem; border-bottom: 1px solid var(--foreground); color: var(--secondary-foreground); font-size: .75rem; text-align: start; }
+.calendar th:first-child { color: var(--calendar-accent); }
+.calendar td { height: 5.6rem; vertical-align: top; padding: .18rem; border-bottom: 1px solid var(--border); border-inline-end: 1px solid var(--border); }
+.calendar td:last-child { border-inline-end: 0; }
+.calendar td[data-outside] { background: color-mix(in srgb, var(--card) 48%, transparent); }
+.calendar td[data-outside] .dateButton { color: var(--secondary-foreground); }
+.calendar td[data-selected] { background: var(--card); }
+.calendar .dateButton { display: flex; align-items: center; justify-content: space-between; gap: .2rem; width: 100%; min-height: 2.2rem; padding: .25rem .3rem; border-color: transparent; font: 500 .95rem/1 var(--font-display); }
+.calendar .dateButton:hover { background: var(--card); }
+.calendar .dateButton[aria-pressed='true'] { background: var(--foreground); color: var(--background); }
+.calendar .dateButton[aria-current='date'] > span:first-child { text-decoration: underline; text-underline-offset: .2em; font-weight: 700; }
+.markers, .legend { display: inline-flex; align-items: center; gap: .25rem; }
+.bookingDot, .diaryDot { display: inline-block; flex: 0 0 auto; width: .42rem; height: .42rem; border: 1px solid currentColor; border-radius: 50%; color: var(--calendar-accent); }
+.bookingDot { background: currentColor; }
+.dateButton[aria-pressed='true'] :is(.bookingDot, .diaryDot) { color: inherit; }
+.previews { display: grid; gap: .12rem; margin-top: .13rem; }
+.calendar :is(.preview, .more, .diaryPreview) { display: block; min-width: 0; width: 100%; min-height: 1.25rem; padding: .12rem .23rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: start; font-size: .68rem; line-height: 1.3; }
+.calendar .preview { border: 0; border-inline-start: 2px solid var(--calendar-accent); background: var(--secondary); }
+.calendar .preview:hover { background: var(--muted); }
+.calendar .more { border-color: transparent; text-decoration: underline; }
+.diaryPreview { color: var(--secondary-foreground); }
+.boardFooter { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .5rem 1rem; padding-top: .8rem; color: var(--secondary-foreground); font-size: .75rem; }
+.legend { gap: .4rem; }
+.legend .diaryDot { margin-inline-start: .25rem; }
 .dayJump { display: none; }
-.entries { margin-top: 1.6rem; scroll-margin-top: 5rem; }
-.entries h2 { font-size: 1.1rem; }
+.selection { position: sticky; top: 5.4rem; padding-inline-start: 1.3rem; border-inline-start: 1px solid var(--border); scroll-margin-top: 5rem; }
+.selectionLabel { display: flex; align-items: center; gap: .75rem; }
+.selectionLabel::after { content: ''; flex: 1; border-top: 1px solid var(--border); }
+.selectionDate { display: grid; gap: .35rem; margin: 1.15rem 0 1.6rem; color: var(--secondary-foreground); font-size: .75rem; }
+.selectionDate strong { color: var(--foreground); font: 500 2.45rem/1 var(--font-display); }
+.selectionDate i { margin-inline: .17em; color: var(--calendar-accent); font-weight: 400; }
+.entries { scroll-margin-top: 5rem; overflow-wrap: anywhere; }
+.entries + .entries { margin-top: 1.4rem; padding-top: 1.15rem; border-top: 1px solid var(--border); }
+.entries h2 { margin: 0 0 .5rem; font-size: 1.1rem; }
+.entries p { color: var(--secondary-foreground); font-size: .82rem; line-height: 1.65; }
 .entries ul { list-style: none; margin: 0; padding: 0; }
-.entries li { border-bottom: 1px solid var(--color-border); padding: .7rem 0; overflow-wrap: anywhere; }
-.entries a { color: var(--color-foreground); }
-.entries small { margin-left: .5rem; color: var(--color-muted-foreground); }
+.diaryEntry { padding-block: .65rem; }
+.diaryEntry + .diaryEntry { border-top: 1px solid var(--border); }
+.diaryEntry > span { color: var(--calendar-accent); font-size: .72rem; }
+.diaryEntry h3 { margin: .15rem 0 0; font: 600 1.1rem/1.4 var(--font-display); }
+.diaryEntry p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; margin: .4rem 0 0; }
+.diaryEntry a { display: inline-flex; align-items: center; gap: .45rem; min-height: 2.75rem; color: var(--foreground); font-size: .78rem; text-underline-offset: .22em; }
+.boundary { margin: 1.6rem 0 0; padding-top: .8rem; border-top: 1px solid var(--border); color: var(--secondary-foreground); font-size: .75rem; line-height: 1.65; }
 
 .entries .bookingList { display: grid; gap: .5rem; }
 .bookingList li { border: 0; padding: 0; min-width: 0; }
@@ -77,10 +110,19 @@
 .dialogActions { display: flex; justify-content: end; gap: .5rem; flex-wrap: wrap; margin-top: 1rem; }
 .page .dialogActions button[type='submit'] { background: var(--color-primary); color: var(--color-primary-foreground); }
 
-@media (max-width: 42rem) {
+@media (max-width: 850px) {
+  .layout { grid-template-columns: minmax(0, 1fr); gap: 2.25rem; }
+  .selection { position: static; padding: 1.35rem 0 0; border-inline-start: 0; border-top: 1px solid var(--border); }
+  .dayJump { display: flex; justify-content: end; margin-top: .6rem; }
+}
+@media (max-width: 640px) {
+  .hero { align-items: flex-start; }
+  .intro { font-size: .85rem; }
+  .summary { padding-top: 1.25rem; }
+  .summary > span { font-size: .61rem; letter-spacing: 0; }
   .previews { display: none; }
+  .calendar th { text-align: center; }
   .calendar td { height: auto; padding: 1px; }
-  .calendar .dateButton { min-height: 2.75rem; display: grid; align-content: center; justify-content: center; line-height: 1.05; }
-  .dayJump { display: flex; justify-content: end; margin-top: .5rem; }
-  .panel { padding: 0; border: 0; }
+  .calendar .dateButton { min-height: 3.15rem; display: grid; justify-content: center; align-content: center; justify-items: center; gap: .24rem; }
+  .selectionDate strong { font-size: 2.2rem; }
 }

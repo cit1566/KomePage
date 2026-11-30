@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { bookingsByDate, calendarDays, shiftMonth } from '@/libs/calendar';
+import { bookingsByDate, calendarBoardDays, shiftMonth } from '@/libs/calendar';
 import type { BookingDraft, CalendarBooking } from '@/libs/calendar';
 import BookingDeleteDialog from './BookingDeleteDialog';
 import BookingEditor from './BookingEditor';
@@ -23,6 +23,7 @@ export type CalendarViewProps = {
   showExecutionBoundary?: boolean;
   daySupplement?: {
     counts: ReadonlyMap<string, number>;
+    titles?: ReadonlyMap<string, string>;
     render: (date: string) => ReactNode;
   };
 };
@@ -40,9 +41,13 @@ export default function CalendarView({ bookingState, today, daySupplement, canEd
   const currentDate = today ?? seoulDate.format(new Date());
   const [month, setMonth] = useState(() => monthOf(currentDate));
   const [selected, setSelected] = useState(currentDate);
-  const days = useMemo(() => calendarDays(month), [month]);
+  const days = useMemo(() => calendarBoardDays(month), [month]);
   const bookings = bookingState.status === 'ready' ? bookingState.bookings : emptyBookings;
   const entries = useMemo(() => bookingsByDate(bookings, days), [bookings, days]);
+  const monthKey = `${String(month.year).padStart(4, '0')}-${String(month.month).padStart(2, '0')}-`;
+  const monthDays = days.filter((date): date is string => !!date?.startsWith(monthKey));
+  const bookingCount = monthDays.reduce((total, date) => total + (entries.get(date)?.length ?? 0), 0);
+  const diaryCount = monthDays.reduce((total, date) => total + (daySupplement?.counts.get(date) ?? 0), 0);
   const [dialog, setDialog] = useState<DialogState | null>(null);
   const opener = useRef<HTMLButtonElement>(null);
   const daySection = useRef<HTMLElement>(null);
@@ -68,13 +73,18 @@ export default function CalendarView({ bookingState, today, daySupplement, canEd
 
   const openDetail = (booking: CalendarBooking, date: string, button: HTMLButtonElement) => {
     opener.current = button;
+    setSelected(date);
     setDialog({ kind: 'detail', id: booking.id, date });
   };
 
   const dismiss = () => setDialog(null);
 
-  const showDay = (date: string) => {
+  const selectDay = (date: string) => {
+    if (!date.startsWith(monthKey)) setMonth(monthOf(date));
     setSelected(date);
+  };
+  const showDay = (date: string) => {
+    selectDay(date);
     daySection.current?.focus({ preventScroll: true });
     daySection.current?.scrollIntoView({ block: 'start' });
   };
@@ -86,20 +96,24 @@ export default function CalendarView({ bookingState, today, daySupplement, canEd
   };
 
   return <main className={styles.page}>
-    <p className={styles.kicker}>CALENDAR</p>
-    <h1>캘린더</h1>
-    <p className={styles.intro}>날짜를 골라 그날의 예약을 확인해요. 시간은 한국 표준시(KST) 기준이에요.</p>
-    {showExecutionBoundary && <p className={styles.intro}>이 화면에서 변경하는 것은 공개 캘린더의 수동 예약뿐이에요. Hermes 실행 일정을 변경하거나 작업을 실행하지 않아요. 가져온 예정 일정은 읽기 전용이며 실행 내역이 아니에요.</p>}
+    <header className={styles.hero}>
+      <div><p className={styles.kicker}>Journal &amp; schedule</p><h1>캘린더</h1>
+        <p className={styles.intro}>남겨둔 일기와 다가오는 일정을 날짜별로 살펴봅니다.</p></div>
+      {bookingState.status === 'ready' && <div className={styles.summary}><strong>{String(bookingCount).padStart(2, '0')}</strong><span>이번 달 예약</span></div>}
+    </header>
+    <div className={styles.layout}>
     <section className={styles.panel} aria-label="월간 예약 달력">
       <div className={styles.toolbar}>
-        <button type="button" onClick={() => move(-1)} aria-label="이전 달" disabled={month.year === 1 && month.month === 1}>‹</button>
-        <h2 aria-live="polite">{month.year}년 {month.month}월</h2>
-        <button type="button" onClick={() => move(1)} aria-label="다음 달" disabled={month.year === 9999 && month.month === 12}>›</button>
+        <h2 aria-live="polite"><span>{month.year}년</span> <strong>{String(month.month).padStart(2, '0')}</strong><span>월</span></h2>
+        <div className={styles.controls}>
         <button type="button" onClick={() => {
           const date = today ?? seoulDate.format(new Date());
           setMonth(monthOf(date));
           setSelected(date);
         }}>오늘</button>
+        <button type="button" onClick={() => move(-1)} aria-label="이전 달" disabled={month.year === 1 && month.month === 1}>‹</button>
+        <button type="button" onClick={() => move(1)} aria-label="다음 달" disabled={month.year === 9999 && month.month === 12}>›</button>
+        </div>
       </div>
       <table className={styles.calendar} aria-label={`${month.year}년 ${month.month}월 날짜`}>
         <thead><tr>{week.map((label) => <th key={label} scope="col">{label}</th>)}</tr></thead>
@@ -108,15 +122,18 @@ export default function CalendarView({ bookingState, today, daySupplement, canEd
             const dayBookings = date ? entries.get(date) ?? emptyBookings : emptyBookings;
             const count = dayBookings.length;
             const diaryCount = date ? daySupplement?.counts.get(date) ?? 0 : 0;
-            return <td key={cell} data-selected={date === selected || undefined}>{date && <>
-              <button type="button" className={styles.dateButton} onClick={() => setSelected(date)}
+            const outside = !!date && !date.startsWith(monthKey);
+            const diaryTitle = date ? daySupplement?.titles?.get(date) : undefined;
+            return <td key={cell} data-selected={date === selected || undefined} data-outside={outside || undefined}>{date && <>
+              <button type="button" className={styles.dateButton} onClick={() => selectDay(date)}
                 aria-label={`${date}${bookingState.status === 'ready' ? `, 예약 ${count}건` : ''}${diaryCount ? `, 일기 ${diaryCount}개` : ''}`}
                 aria-pressed={date === selected} aria-current={date === currentDate ? 'date' : undefined}>
                 <span>{Number(date.slice(-2))}</span>
-                {count > 0 && <span className={styles.count} aria-hidden="true">{count}건</span>}
-                {diaryCount > 0 && <span className={styles.count} aria-hidden="true">일기 {diaryCount}</span>}
+                {(count > 0 || diaryCount > 0) && <span className={styles.markers} aria-hidden="true">
+                  {count > 0 && <span className={styles.bookingDot} />}{diaryCount > 0 && <span className={styles.diaryDot} />}
+                </span>}
               </button>
-              {count > 0 && <div className={styles.previews}>
+              {!outside && (count > 0 || diaryTitle) && <div className={styles.previews}>
                 {dayBookings.slice(0, previewLimit).map((booking) => <button type="button" key={booking.id}
                   className={styles.preview} onClick={(event) => openDetail(booking, date, event.currentTarget)}
                   aria-label={`${date} ${booking.title}${booking.repeat === 'weekly' ? ', 매주 반복' : ''}`}>
@@ -124,16 +141,24 @@ export default function CalendarView({ bookingState, today, daySupplement, canEd
                 </button>)}
                 {count > previewLimit && <button type="button" className={styles.more} onClick={() => showDay(date)}
                   aria-label={`${date} 예약 ${count - previewLimit}건 더 보기`}>{count - previewLimit}건 더</button>}
+                {diaryTitle && <span className={styles.diaryPreview} aria-hidden="true">{diaryTitle}</span>}
               </div>}
             </>}</td>;
           })}</tr>
         ))}</tbody>
       </table>
-      <div className={styles.dayJump}><button type="button" onClick={() => showDay(selected)}>선택한 날짜의 예약 보기 ↓</button></div>
+      <footer className={styles.boardFooter}>
+        <span>{bookingState.status === 'ready' && <>예약 <strong>{bookingCount}</strong>건{daySupplement && ' · '}</>}{daySupplement && <>일기 <strong>{diaryCount}</strong>편</>}</span>
+        <span className={styles.legend}><span className={styles.bookingDot} />예약 <span className={styles.diaryDot} />일기</span>
+      </footer>
+      <div className={styles.dayJump}><button type="button" onClick={() => showDay(selected)}>선택한 날짜의 예약과 일기 보기 ↓</button></div>
     </section>
-    <section ref={daySection} tabIndex={-1} className={styles.entries} aria-label="선택한 날짜의 예약">
+    <aside ref={daySection} tabIndex={-1} className={styles.selection} aria-label="선택한 날짜">
+      <p className={styles.selectionLabel}>Selected day</p>
+      <time dateTime={selected} className={styles.selectionDate} aria-live="polite"><span>{selected.slice(0, 4)}</span><strong>{selected.slice(5, 7)}<i>/</i>{selected.slice(8, 10)}</strong></time>
+    <section className={styles.entries} aria-label="선택한 날짜의 예약">
       <div className={styles.dayHeading}>
-        <h2>{selected}의 예약</h2>
+        <h2>예약</h2>
         {createBooking && <button type="button" onClick={(event) => { opener.current = event.currentTarget; setDialog({ kind: 'create', requestId: crypto.randomUUID() }); }}>새 예약</button>}
       </div>
       {bookingState.status === 'unconnected' && <p role="status">예약 데이터가 아직 연결되지 않았어요.</p>}
@@ -152,6 +177,9 @@ export default function CalendarView({ bookingState, today, daySupplement, canEd
       </ul> : <p>이 날짜에 예약이 없어요.</p>)}
     </section>
     {daySupplement?.render(selected)}
+    </aside>
+    </div>
+    {showExecutionBoundary && <p className={styles.boundary}>시간은 한국 표준시(KST) 기준입니다. Hermes 예정 일정은 읽기 전용이며, 이 화면에서는 Hermes 실행 일정을 변경하거나 작업을 실행하지 않아요.</p>}
     {dialog?.kind === 'create' && createBooking && <BookingEditor title="새 예약" initial={{ title: '', date: selected, repeat: 'none' }}
       onSave={(draft) => createBooking(draft, dialog.requestId)} onDismiss={dismiss} onSaved={(draft) => {
         setSelected(draft.date);

@@ -65,6 +65,18 @@ export function shiftMonth({ year, month }: Month, offset: number): Month {
   return { year: Math.floor(index / 12), month: ((index % 12) + 12) % 12 + 1 };
 }
 
+export function calendarBoardDays({ year, month }: Month): (string | null)[] {
+  const first = new Date(0);
+  first.setUTCFullYear(year, month - 1, 1);
+  const start = 1 - first.getUTCDay();
+  return Array.from({ length: 42 }, (_, index) => {
+    const day = new Date(0);
+    day.setUTCFullYear(year, month - 1, start + index);
+    return day.getUTCFullYear() >= 1 && day.getUTCFullYear() <= 9999
+      ? day.toISOString().slice(0, 10) : null;
+  });
+}
+
 export function calendarDays({ year, month }: Month): (string | null)[] {
   const first = new Date(0);
   first.setFullYear(year, month - 1, 1);

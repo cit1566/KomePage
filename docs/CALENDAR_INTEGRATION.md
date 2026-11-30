@@ -10,6 +10,8 @@
 
 ## 격리 검증
 
+월간 보드와 공통 메뉴의 브라우저 검증은 `CALENDAR_PLAYWRIGHT_MODULE=/absolute/path/to/playwright/index.mjs node tests/integration/calendar-layout-browser.mjs`로 실행한다(Playwright Chromium 설치 필요). 실제 `/calendar`를 로컬에서 열되 API 응답은 합성 데이터로 대체한다. 스크린샷이 필요하면 `CALENDAR_SCREENSHOT_DIR`을 지정한다. 실제 Auth/DB 권한은 아래 별도 smoke test로 확인한다.
+
 ```sh
 npm ci
 npm test
