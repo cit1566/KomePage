@@ -1,5 +1,36 @@
 export type Month = { year: number; month: number };
 
+export type BookingDraft = {
+  title: string;
+  date: string;
+  time?: string;
+  description?: string;
+  repeat: 'none' | 'weekly';
+  until?: string;
+};
+
+export type CalendarBooking = BookingDraft & { id: string; editable?: boolean };
+
+const weekInMilliseconds = 7 * 24 * 60 * 60 * 1000;
+
+export function bookingsByDate(bookings: readonly CalendarBooking[], days: readonly (string | null)[]) {
+  const result = new Map<string, CalendarBooking[]>();
+  for (const booking of bookings) {
+    if (normalizeDiaryDate(booking.date) !== booking.date) continue;
+    const start = Date.parse(booking.date);
+    for (const day of days) {
+      if (!day) continue;
+      const elapsed = Date.parse(day) - start;
+      if (day !== booking.date && !(booking.repeat === 'weekly' && elapsed > 0 && elapsed % weekInMilliseconds === 0)) continue;
+      if (booking.repeat === 'weekly' && booking.until && day > booking.until) continue;
+      const bucket = result.get(day);
+      if (bucket) bucket.push(booking);
+      else result.set(day, [booking]);
+    }
+  }
+  return result;
+}
+
 export function normalizeDiaryDate(value: unknown): string | null {
   if (typeof value !== 'string') return null;
   const match = /^(\d{4})([.-])(\d{1,2})\2(\d{1,2})(?:[T ]\d{2}:\d{2}.*)?$/.exec(value.trim());
