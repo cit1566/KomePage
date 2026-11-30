@@ -9,6 +9,7 @@ import DiaryDetailPage from "./pages/DiaryDetailPage";
 import WriteDiaryPage from "./pages/WriteDiaryPage";
 import LoginPage from "./pages/LoginPage";
 import NotFoundPage from "./pages/NotFoundPage";
+import CalendarPage from "./pages/CalendarPage";
 
 export default function App() {
   return (
@@ -20,6 +21,7 @@ export default function App() {
           <Route path="/about" element={<AboutPage />} />
           <Route path="/diary" element={<DiaryPage />} />
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/calendar" element={<CalendarPage />} />
           <Route path="/diary/write_diary" element={<WriteDiaryPage />} />
           <Route path="/diary/:id/edit" element={<WriteDiaryPage />} />
           <Route path="/diary/:id" element={<DiaryDetailPage />} />

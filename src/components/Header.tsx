@@ -11,6 +11,7 @@ const navigation = [
   { to: "/", label: "Home", description: "처음으로" },
   { to: "/about", label: "About", description: "나에 대하여" },
   { to: "/diary", label: "Diary", description: "일상의 기록" },
+  { to: "/calendar", label: "캘린더", description: "날짜별 일기 보기" },
 ];
 
 export default function Header() {
