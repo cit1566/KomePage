@@ -1,16 +1,18 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
+import { useCalendarBookings } from '@/hooks/useCalendarBookings';
 import { useDiaries } from '@/hooks/useDiarys';
 import { diariesByDate } from '@/libs/calendar';
 import CalendarView from './CalendarView';
 import styles from './CalendarPage.module.css';
 
 export default function CalendarPage() {
+  const bookingProps = useCalendarBookings();
   const { data, isPending, isError, refetch } = useDiaries();
   const diaries = useMemo(() => diariesByDate(isError ? [] : data ?? []), [data, isError]);
   const counts = useMemo(() => new Map([...diaries].map(([date, entries]) => [date, entries.length])), [diaries]);
 
-  return <CalendarView bookingState={{ status: 'unconnected' }} daySupplement={{ counts, render: (date) =>
+  return <CalendarView {...bookingProps} showExecutionBoundary daySupplement={{ counts, render: (date) =>
     <section className={styles.entries} aria-label="선택한 날짜의 일기">
       <h2>{date}의 일기</h2>
       {isPending ? <p role="status">일기를 불러오는 중이에요.</p> : isError ? <>

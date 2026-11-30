@@ -46,7 +46,7 @@ export default function BookingEditor({ title, initial, hint, onSave, onSaved, o
     {hint && <p>{hint}</p>}
     <form className={styles.form} onSubmit={submit}>
       <fieldset disabled={pending}>
-        <label>제목<input name="title" required defaultValue={initial.title} /></label>
+        <label>공개 제목<input name="title" required maxLength={100} defaultValue={initial.title} /></label>
         <div className={styles.fieldPair}>
           <label>날짜<input type="date" name="date" min="0001-01-01" max="9999-12-31" required value={date} onChange={(event) => setDate(event.target.value)} /></label>
           <label>시간 (KST)<input type="time" name="time" defaultValue={initial.time} /></label>
@@ -55,7 +55,7 @@ export default function BookingEditor({ title, initial, hint, onSave, onSaved, o
           <option value="none">반복 없음</option><option value="weekly">매주 반복</option>
         </select></label>
         <label hidden={repeat !== 'weekly'}>반복 종료일 (선택)<input type="date" name="until" min={date} max="9999-12-31" disabled={repeat !== 'weekly'} defaultValue={initial.until} /></label>
-        <label>설명 (선택)<textarea name="description" rows={3} defaultValue={initial.description} /></label>
+        <label>공개 설명 (선택)<textarea name="description" rows={3} maxLength={500} defaultValue={initial.description} /></label>
       </fieldset>
       {error && <p role="alert">{error}</p>}
       {pending && <p role="status">예약을 저장하는 중이에요.</p>}

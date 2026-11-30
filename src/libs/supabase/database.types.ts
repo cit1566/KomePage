@@ -40,6 +40,13 @@ export type Database = {
         }
         Relationships: []
       }
+      calendar_bookings: {
+        Row: CalendarBookingFields & { id: string; source: 'manual' | 'hermes' }
+        Insert: CalendarBookingFields & { id: string }
+        Update: Partial<CalendarBookingFields>
+
+        Relationships: []
+      }
       diaries: {
         Row: {
           alt: string | null
@@ -96,7 +103,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      calendar_can_edit: { Args: never; Returns: boolean }
     }
     Enums: {
       [_ in never]: never
@@ -105,6 +112,15 @@ export type Database = {
       [_ in never]: never
     }
   }
+}
+
+type CalendarBookingFields = {
+  title: string
+  description: string | null
+  starts_on: string
+  starts_at: string | null
+  recurrence: 'none' | 'weekly'
+  ends_on: string | null
 }
 
 type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">

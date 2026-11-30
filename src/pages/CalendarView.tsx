@@ -17,9 +17,10 @@ export type CalendarViewProps = {
   /** Optional ISO date in the calendar's display zone (Asia/Seoul). */
   today?: string;
   canEdit?: boolean;
-  onCreate?: (draft: BookingDraft) => void | Promise<void>;
+  onCreate?: (draft: BookingDraft, requestId: string) => void | Promise<void>;
   onUpdate?: (id: string, draft: BookingDraft) => void | Promise<void>;
   onDelete?: (id: string) => void | Promise<void>;
+  showExecutionBoundary?: boolean;
   daySupplement?: {
     counts: ReadonlyMap<string, number>;
     render: (date: string) => ReactNode;
@@ -33,9 +34,9 @@ const seoulDate = new Intl.DateTimeFormat('sv-SE', {
   timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit',
 });
 const monthOf = (date: string) => ({ year: Number(date.slice(0, 4)), month: Number(date.slice(5, 7)) });
-type DialogState = { kind: 'create' } | { kind: 'detail' | 'edit' | 'delete'; id: string; date: string };
+type DialogState = { kind: 'create'; requestId: string } | { kind: 'detail' | 'edit' | 'delete'; id: string; date: string };
 
-export default function CalendarView({ bookingState, today, daySupplement, canEdit = false, onCreate, onUpdate, onDelete }: CalendarViewProps) {
+export default function CalendarView({ bookingState, today, daySupplement, canEdit = false, onCreate, onUpdate, onDelete, showExecutionBoundary = false }: CalendarViewProps) {
   const currentDate = today ?? seoulDate.format(new Date());
   const [month, setMonth] = useState(() => monthOf(currentDate));
   const [selected, setSelected] = useState(currentDate);
@@ -88,6 +89,7 @@ export default function CalendarView({ bookingState, today, daySupplement, canEd
     <p className={styles.kicker}>CALENDAR</p>
     <h1>캘린더</h1>
     <p className={styles.intro}>날짜를 골라 그날의 예약을 확인해요. 시간은 한국 표준시(KST) 기준이에요.</p>
+    {showExecutionBoundary && <p className={styles.intro}>이 화면에서 변경하는 것은 공개 캘린더의 수동 예약뿐이에요. Hermes 실행 일정을 변경하거나 작업을 실행하지 않아요. 가져온 예정 일정은 읽기 전용이며 실행 내역이 아니에요.</p>}
     <section className={styles.panel} aria-label="월간 예약 달력">
       <div className={styles.toolbar}>
         <button type="button" onClick={() => move(-1)} aria-label="이전 달" disabled={month.year === 1 && month.month === 1}>‹</button>
@@ -132,7 +134,7 @@ export default function CalendarView({ bookingState, today, daySupplement, canEd
     <section ref={daySection} tabIndex={-1} className={styles.entries} aria-label="선택한 날짜의 예약">
       <div className={styles.dayHeading}>
         <h2>{selected}의 예약</h2>
-        {createBooking && <button type="button" onClick={(event) => { opener.current = event.currentTarget; setDialog({ kind: 'create' }); }}>새 예약</button>}
+        {createBooking && <button type="button" onClick={(event) => { opener.current = event.currentTarget; setDialog({ kind: 'create', requestId: crypto.randomUUID() }); }}>새 예약</button>}
       </div>
       {bookingState.status === 'unconnected' && <p role="status">예약 데이터가 아직 연결되지 않았어요.</p>}
       {bookingState.status === 'loading' && <p role="status">예약을 불러오는 중이에요.</p>}
@@ -151,7 +153,7 @@ export default function CalendarView({ bookingState, today, daySupplement, canEd
     </section>
     {daySupplement?.render(selected)}
     {dialog?.kind === 'create' && createBooking && <BookingEditor title="새 예약" initial={{ title: '', date: selected, repeat: 'none' }}
-      onSave={createBooking} onDismiss={dismiss} onSaved={(draft) => {
+      onSave={(draft) => createBooking(draft, dialog.requestId)} onDismiss={dismiss} onSaved={(draft) => {
         setSelected(draft.date);
         setMonth(monthOf(draft.date));
         dismiss();
@@ -165,6 +167,7 @@ export default function CalendarView({ bookingState, today, daySupplement, canEd
       onBack={() => setDialog({ ...detail, kind: 'detail' })} onDeleted={dismiss}
     /> : <CalendarDialog title={activeBooking.title} onDismiss={dismiss}>
       <dl className={styles.details}>
+        {showExecutionBoundary && <><dt>일정 출처</dt><dd>{activeBooking.editable === false ? 'Hermes 예정 일정 · 읽기 전용' : '공개 캘린더 수동 예약'}</dd></>}
         <dt>예약 날짜</dt><dd>{detail.date}</dd>
         <dt>시간 (KST)</dt><dd>{activeBooking.time ?? '시간 미지정'}</dd>
         <dt>반복</dt><dd>{activeBooking.repeat === 'weekly'
