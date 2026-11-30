@@ -21,7 +21,7 @@ export default function DiaryCard({ diaryData }: DiaryCardProps) {
   const preview = firstSentenceFromContent(diaryData.content) ?? excerpt;
 
   return (
-    <Link to={`/diary/${id}`} state={{ diaryData }}>
+    <Link to={`/diary/${id}`}>
       <article className={styles.diarycard}>
         <div className={styles.diarycard_img_box}>
           <DiaryImage diary={diaryData} alt={alt ?? title} fallback={FALLBACK_IMG} />
