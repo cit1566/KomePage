@@ -67,6 +67,10 @@ function displayDate(value: string): string {
 
 export default function WriteDiaryPage() {
   const { id } = useParams();
+  return <DiaryEditor key={id ?? "new-diary"} id={id} />;
+}
+
+function DiaryEditor({ id }: { id: string | undefined }) {
   const isEdit = Boolean(id);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -296,17 +300,17 @@ export default function WriteDiaryPage() {
             className={`${styles.write_btn} ${styles.write_btn__ghost} ${
               isSaveDisabled ? styles.write_btn__disabled : ""
             }`}
-            onClick={() => void save("draft")}
+            onClick={() => void save(diary?.status === "draft" ? "published" : "draft")}
             disabled={isSaveDisabled}
           >
-            임시저장
+            {diary?.status === "draft" ? "발행하기" : diary?.status === "published" ? "발행 취소" : "임시저장"}
           </button>
           <button
             type="button"
             className={`${styles.write_btn} ${styles.write_btn__primary} ${
               isSaveDisabled ? styles.write_btn__disabled : ""
             }`}
-            onClick={() => void save("published")}
+            onClick={() => void save(diary?.status === "draft" ? "draft" : "published")}
             disabled={isSaveDisabled}
           >
             {isSaving ? "저장 중..." : <><CheckIcon /> {isEdit ? "수정 완료" : "발행하기"}</>}
