@@ -1,16 +1,19 @@
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import CenterLine from "@/components/Atom/CenterLine";
 import { RightArrow } from "@/components/Atom/SVG";
 import DiaryCard from "@/components/DiaryCard";
 import styles from "./DiaryPage.module.css";
-import { useCurrentUser, useDiaries } from "@/hooks/useDiarys";
+import { DIARY_PAGE_SIZE, useCurrentUser, useDiaries } from "@/hooks/useDiarys";
 
 export default function DiaryPage() {
-  const { data, isLoading, error } = useDiaries();
+  const [params] = useSearchParams();
+  const rawPage = Number(params.get("page") ?? 1);
+  const page = Number.isInteger(rawPage) && rawPage >= 1 && rawPage <= 100_000 ? rawPage : 1;
+  const { data, isLoading, error, refetch } = useDiaries(page);
   const { data: user, isLoading: isUserLoading } = useCurrentUser();
 
   if (isLoading) return <main className={styles.diary} aria-live="polite"><p>일기를 불러오는 중...</p></main>;
-  if (error) return <main className={styles.diary}><p role="alert">목록을 불러오지 못했어요. Supabase 연결과 읽기 정책을 확인해 주세요.</p></main>;
+  if (error) return <main className={styles.diary}><p role="alert">목록을 불러오지 못했어요.</p><button type="button" onClick={() => void refetch()}>다시 시도</button></main>;
 
   return (
     <main className={styles.diary}>
@@ -30,11 +33,16 @@ export default function DiaryPage() {
         )}
       </section>
       <CenterLine />
-      {!data?.length ? <p>작성한 공개 일기가 없어요.</p> : <section className={styles.diary_card_box}>
-        {data.map((diary) => (
+      {!data?.length ? <p>이 페이지에 표시할 일기가 없어요.</p> : <section className={styles.diary_card_box}>
+        {data.slice(0, DIARY_PAGE_SIZE).map((diary) => (
           <DiaryCard key={diary.id} diaryData={diary} />
         ))}
       </section>}
+      {(page > 1 || (data?.length ?? 0) > DIARY_PAGE_SIZE) && <nav className={styles.pagination} aria-label="일기 페이지">
+        {page > 1 && <Link to={page === 2 ? "/diary" : `/diary?page=${page - 1}`} onClick={() => window.scrollTo(0, 0)}>이전 페이지</Link>}
+        <span aria-current="page">{page} 페이지</span>
+        {(data?.length ?? 0) > DIARY_PAGE_SIZE && page < 100_000 && <Link to={`/diary?page=${page + 1}`} onClick={() => window.scrollTo(0, 0)}>다음 페이지</Link>}
+      </nav>}
     </main>
   );
 }

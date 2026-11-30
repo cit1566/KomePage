@@ -3,7 +3,7 @@ import styles from "./HomePage.module.css";
 import CenterLine from "@/components/Atom/CenterLine";
 import LinkButton from "@/components/Atom/LinkButton";
 import { RightArrow } from "@/components/Atom/SVG";
-import { useDiaries } from "@/hooks/useDiarys";
+import { useRecentPublicDiaries } from "@/hooks/useDiarys";
 import { MainDiaryCard } from "@/components/DiaryCard";
 import Loading from "@/components/Loading";
 
@@ -11,12 +11,11 @@ const INTRO_IMAGE =
   "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=800&h=600&fit=crop&auto=format";
 
 function RecentDiaryList() {
-  const { data, isPending, error, refetch } = useDiaries();
+  const { data: recent, isPending, error, refetch } = useRecentPublicDiaries();
 
   if (isPending) return <Loading />;
   if (error) return <div><p role="alert">일기를 불러오지 못했어요.</p><button type="button" onClick={() => void refetch()}>다시 시도</button></div>;
-  const recent = (data ?? []).filter((diary) => diary.status === "published").slice(0, 3);
-  if (!recent.length) return <p>표시할 공개 일기가 없어요.</p>;
+  if (!recent?.length) return <p>표시할 공개 일기가 없어요.</p>;
 
   return (
     <>

@@ -12,7 +12,7 @@ async function requireSignedInUser() {
   return data.user;
 }
 
-export async function fetchDiaries(viewer: string | null, signal: AbortSignal): Promise<Diary[]> {
+export async function fetchDiaries(viewer: string | null, signal: AbortSignal, range?: { start: number; end: number }): Promise<Diary[]> {
   ensureSupabaseConfigured();
   let query = supabase.from("diaries").select("*");
   if (viewer) {
@@ -20,12 +20,20 @@ export async function fetchDiaries(viewer: string | null, signal: AbortSignal): 
   } else {
     query = query.eq("status", "published");
   }
-  const { data, error } = await query
-    .order("date", { ascending: false })
-    .order("created_at", { ascending: false })
-    .abortSignal(signal);
+  query = query.order("date", { ascending: false }).order("created_at", { ascending: false }).order("id", { ascending: false });
+  if (range) query = query.range(range.start, range.end);
+  const { data, error } = await query.abortSignal(signal);
   if (error) throw error;
   return data.filter((entry) => entry.status === "published" || Boolean(viewer && entry.user_id === viewer));
+}
+
+export async function fetchRecentPublicDiaries(signal: AbortSignal): Promise<Diary[]> {
+  ensureSupabaseConfigured();
+  const { data, error } = await supabase.from("diaries").select("*").eq("status", "published")
+    .order("date", { ascending: false }).order("created_at", { ascending: false }).order("id", { ascending: false })
+    .limit(3).abortSignal(signal);
+  if (error) throw error;
+  return data.filter((entry) => entry.status === "published").slice(0, 3);
 }
 
 export async function fetchDiary(id: string, viewer: string | null, signal: AbortSignal): Promise<Diary | null> {

@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import type { User } from "@supabase/supabase-js";
-import { createDiary, deleteDiary, fetchDiaries, fetchDiary, updateDiary } from "@/libs/api/diary";
+import { createDiary, deleteDiary, fetchDiaries, fetchDiary, fetchRecentPublicDiaries, updateDiary } from "@/libs/api/diary";
 import { ensureSupabaseConfigured, supabase, type Diary, type DiaryUpdate } from "@/libs/supabase/supabase";
 
 export const diaryKeys = {
@@ -21,8 +21,9 @@ export function useDiaryAuthLifecycle() {
       const previous = client.getQueryData<User | null>(authKeys.user);
       if (previous === undefined || previous?.id !== next?.id) {
         void client.cancelQueries({ queryKey: authKeys.user });
-        void client.cancelQueries({ queryKey: diaryKeys.all });
-        client.removeQueries({ queryKey: diaryKeys.all });
+        const sessionQueries = { queryKey: diaryKeys.all, predicate: (query: { queryKey: readonly unknown[] }) => query.queryKey[1] !== "recent-public" };
+        void client.cancelQueries(sessionQueries);
+        client.removeQueries(sessionQueries);
       }
       client.setQueryData(authKeys.user, next);
     });
@@ -54,15 +55,23 @@ export function useDiary(id: string | undefined) {
   return { ...query, isLoading: Boolean(id) && (auth.isPending || query.isLoading) };
 }
 
-export function useDiaries() {
+export const DIARY_PAGE_SIZE = 24;
+
+export function useDiaries(page?: number) {
   const auth = useCurrentUser();
   const viewer = auth.data?.id ?? null;
   const query = useQuery({
-    queryKey: diaryKeys.list(viewer),
-    queryFn: ({ signal }) => fetchDiaries(viewer, signal),
+    queryKey: [...diaryKeys.list(viewer), page ?? null],
+    queryFn: ({ signal }) => fetchDiaries(viewer, signal, page === undefined ? undefined : {
+      start: (page - 1) * DIARY_PAGE_SIZE, end: page * DIARY_PAGE_SIZE,
+    }),
     enabled: !auth.isPending,
   });
   return { ...query, isLoading: auth.isPending || query.isLoading };
+}
+
+export function useRecentPublicDiaries() {
+  return useQuery({ queryKey: [...diaryKeys.all, "recent-public"], queryFn: ({ signal }) => fetchRecentPublicDiaries(signal) });
 }
 
 function useRefreshDiaries() {
