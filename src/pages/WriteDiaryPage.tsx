@@ -83,6 +83,7 @@ export default function WriteDiaryPage() {
   const [errorMessage, setErrorMessage] = useState("");
   const titleRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const errorAlertRef = useRef<HTMLDivElement>(null);
 
   const initialValues = diary ? diaryFormValuesFromDiary(diary) : null;
   const currentValues = isEdit && initialValues && !isDirty ? initialValues : values;
@@ -123,6 +124,10 @@ export default function WriteDiaryPage() {
   useEffect(() => {
     if (pendingImage) return () => URL.revokeObjectURL(pendingImage.preview);
   }, [pendingImage]);
+
+  useEffect(() => {
+    if (errorMessage) errorAlertRef.current?.scrollIntoView({ block: "center" });
+  }, [errorMessage]);
 
   const change = (key: keyof DiaryFormValues, value: string) => {
     setIsDirty(true);
@@ -286,9 +291,6 @@ export default function WriteDiaryPage() {
         </div>
 
         <div className={styles.write_toolbar__actions}>
-          {errorMessage && (
-            <div className={`${styles.write_alert} ${styles.write_save_alert}`} role="alert">{errorMessage}</div>
-          )}
           <button
             type="button"
             className={`${styles.write_btn} ${styles.write_btn__ghost} ${
@@ -311,6 +313,10 @@ export default function WriteDiaryPage() {
           </button>
         </div>
       </div>
+
+      {errorMessage && (
+        <div ref={errorAlertRef} className={styles.write_alert} role="alert">{errorMessage}</div>
+      )}
 
       {/* 2단 레이아웃 */}
       <div className={styles.write_layout}>

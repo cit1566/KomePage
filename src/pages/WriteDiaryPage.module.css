@@ -47,20 +47,10 @@
 }
 
 .write_toolbar__actions {
-  position: relative;
   flex-shrink: 0;
   align-items: center;
   gap: 0.75rem;
   display: flex;
-}
-
-.write_save_alert {
-  position: absolute;
-  top: calc(100% + 0.5rem);
-  right: 0;
-  z-index: 1;
-  width: min(22rem, calc(100vw - 2rem));
-  background: var(--card);
 }
 
 .write_btn {
@@ -433,14 +423,6 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-  }
-
-  .write_save_alert {
-    top: auto;
-    right: 1rem;
-    bottom: calc(100% + 0.25rem);
-    left: 1rem;
-    width: auto;
   }
 
   .write_btn {
