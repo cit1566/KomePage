@@ -155,6 +155,7 @@
 
 .siteHeaderIconButton:focus-visible,
 .siteHeaderMenuButton:focus-visible,
+.siteHeaderDesktopLink:focus-visible,
 .siteHeaderMobileLink:focus-visible,
 .siteHeaderLogo:focus-visible,
 .siteHeaderAccountLink:focus-visible,

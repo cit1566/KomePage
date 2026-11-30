@@ -1,38 +1,60 @@
-import { Route, Routes } from "react-router-dom";
+import { lazy, Suspense, useEffect, useRef } from "react";
+import { matchRoutes, useLocation, useRoutes } from "react-router-dom";
 import "./App.css";
 import Header from "./components/Header";
 import Footer from "./components/Footer";
-import DiaryPage from "./pages/DiaryPage";
 import HomePage from "./pages/HomePage";
-import AboutPage from "./pages/AboutPage";
-import DiaryDetailPage from "./pages/DiaryDetailPage";
-import WriteDiaryPage from "./pages/WriteDiaryPage";
-import LoginPage from "./pages/LoginPage";
-import NotFoundPage from "./pages/NotFoundPage";
-import CalendarPage from "./pages/CalendarPage";
-import InterestIssuesPage from "./pages/InterestIssuesPage";
+
+const AboutPage = lazy(() => import("./pages/AboutPage"));
+const DiaryPage = lazy(() => import("./pages/DiaryPage"));
+const DiaryDetailPage = lazy(() => import("./pages/DiaryDetailPage"));
+const WriteDiaryPage = lazy(() => import("./pages/WriteDiaryPage"));
+const LoginPage = lazy(() => import("./pages/LoginPage"));
+const NotFoundPage = lazy(() => import("./pages/NotFoundPage"));
+const CalendarPage = lazy(() => import("./pages/CalendarPage"));
+const InterestIssuesPage = lazy(() => import("./pages/InterestIssuesPage"));
+
+const routes = [
+  { path: "/", title: "", element: <HomePage /> },
+  { path: "/about", title: "소개", element: <AboutPage /> },
+  { path: "/diary", title: "일기", element: <DiaryPage /> },
+  { path: "/login", title: "로그인", element: <LoginPage /> },
+  { path: "/calendar", title: "캘린더", element: <CalendarPage /> },
+  { path: "/issues", title: "관심 이슈", element: <InterestIssuesPage /> },
+  { path: "/diary/write_diary", title: "새 일기", element: <WriteDiaryPage /> },
+  { path: "/diary/:id/edit", title: "일기 수정", element: <WriteDiaryPage /> },
+  { path: "/diary/:id", title: "일기 읽기", element: <DiaryDetailPage /> },
+  { path: "*", title: "페이지를 찾을 수 없음", element: <NotFoundPage /> },
+];
 
 export default function App() {
-  return (
-    <>
-      <Header />
-      <div className={"main_wrraper"}>
-        <Routes>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/about" element={<AboutPage />} />
-          <Route path="/diary" element={<DiaryPage />} />
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/calendar" element={<CalendarPage />} />
-          <Route path="/issues" element={<InterestIssuesPage />} />
-          <Route path="/diary/write_diary" element={<WriteDiaryPage />} />
-          <Route path="/diary/:id/edit" element={<WriteDiaryPage />} />
-          <Route path="/diary/:id" element={<DiaryDetailPage />} />
+  const { pathname } = useLocation();
+  const page = useRoutes(routes);
+  const previousPath = useRef(pathname);
+  const mainRef = useRef<HTMLDivElement>(null);
 
-          {/* 지정되지 않은 경로 */}
-          <Route path="*" element={<NotFoundPage />} />
-        </Routes>
-      </div>
-      <Footer />
-    </>
-  );
+  useEffect(() => {
+    const title = matchRoutes(routes, pathname)?.at(-1)?.route.title;
+    document.title = title ? `${title} | KomeDaGe` : "KomeDaGe";
+    if (previousPath.current !== pathname) {
+      previousPath.current = pathname;
+      window.scrollTo(0, 0);
+      mainRef.current?.focus({ preventScroll: true });
+    }
+  }, [pathname]);
+
+  return <>
+    <a className="skip-link" href="#main-content" onClick={(event) => {
+      event.preventDefault();
+      mainRef.current?.focus({ preventScroll: true });
+      mainRef.current?.scrollIntoView({ block: "start" });
+    }}>본문 바로가기</a>
+    <Header />
+    <div className="main_wrraper" id="main-content" ref={mainRef} tabIndex={-1}>
+      <Suspense fallback={<main><p role="status">화면을 불러오는 중이에요.</p></main>}>
+        {page}
+      </Suspense>
+    </div>
+    <Footer />
+  </>;
 }

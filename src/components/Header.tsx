@@ -1,5 +1,5 @@
 import { NavLink, useNavigate } from "react-router-dom";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import styles from "./Header.module.css";
 import { MoonIcon, SunIcon } from "./Atom/SVG";
@@ -17,11 +17,13 @@ const navigation = [
 
 export default function Header() {
   const [dark, setDark] = useState(() => {
-    const savedTheme = localStorage.getItem("theme");
+    let savedTheme = null;
+    try { savedTheme = localStorage.getItem("theme"); } catch { /* use system theme */ }
     if (savedTheme) return savedTheme === "dark";
     return window.matchMedia("(prefers-color-scheme: dark)").matches;
   });
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
   const [isSigningOut, setIsSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState("");
   const { data: currentUser } = useCurrentUser();
@@ -55,19 +57,21 @@ export default function Header() {
   useEffect(() => {
     const theme = dark ? "dark" : "light";
     document.documentElement.dataset.theme = theme;
-    localStorage.setItem("theme", theme);
+    try { localStorage.setItem("theme", theme); } catch { /* keep the selected theme for this visit */ }
   }, [dark]);
 
   const handleNavigation = () => {
     setMenuOpen(false);
-    console.log("nav clicked!");
   };
 
   useEffect(() => {
     if (!menuOpen) return;
 
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setMenuOpen(false);
+      if (event.key === "Escape") {
+        setMenuOpen(false);
+        menuButtonRef.current?.focus();
+      }
     };
 
     window.addEventListener("keydown", closeOnEscape);
@@ -81,6 +85,7 @@ export default function Header() {
           to="/"
           className={styles.siteHeaderLogo}
           aria-label="KomeDaGe 홈"
+          onClick={handleNavigation}
         >
           KomeDaGe
         </NavLink>
@@ -106,6 +111,7 @@ export default function Header() {
           <NavLink
             to={currentUser ? "/diary/write_diary" : "/login"}
             className={styles.siteHeaderAccountLink}
+            onClick={handleNavigation}
           >
             {currentUser ? "새 기록" : "로그인"}
           </NavLink>
@@ -124,12 +130,14 @@ export default function Header() {
             onClick={() => setDark((d) => !d)}
             className={styles.siteHeaderIconButton}
             aria-label="테마 전환"
+            aria-pressed={dark}
           >
             {dark ? <SunIcon /> : <MoonIcon />}
           </button>
 
           <button
             type="button"
+            ref={menuButtonRef}
             className={`${styles.siteHeaderMenuButton}${
               menuOpen ? ` ${styles.siteHeaderMenuButtonOpen}` : ""
             }`}
@@ -156,6 +164,7 @@ export default function Header() {
           menuOpen ? ` ${styles.siteHeaderMobilePanelOpen}` : ""
         }`}
         aria-hidden={!menuOpen}
+        inert={!menuOpen}
       >
         <nav
           className={styles.siteHeaderMobileNav}
