@@ -83,16 +83,17 @@
   color: var(--color-foreground);
   font: inherit;
   font-size: 0.875rem;
-  transition: border-color 180ms ease, box-shadow 180ms ease;
+  transition: border-color 180ms ease;
 }
 
 .login_form input::placeholder {
   color: var(--color-placeholder);
 }
 
-.login_form input:focus-visible {
-  border-color: var(--color-foreground);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-accent) 28%, transparent);
+.login_form input:focus {
+  border-color: var(--color-ring);
+  outline: 2px solid var(--color-ring);
+  outline-offset: -2px;
 }
 
 .login_form button {

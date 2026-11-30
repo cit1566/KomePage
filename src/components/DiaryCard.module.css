@@ -1,6 +1,7 @@
 /* ------------------------------------ */
 /* DiaryCard */
 /* ------------------------------------ */
+.cardLink { display: block; text-decoration: none; color: inherit; min-width: 0; }
 .diarycard {
   width: 100%;
   display: flex;
@@ -22,12 +23,17 @@
 
 .diarycard_img_box {
   width: 100%;
+  aspect-ratio: 16 / 9;
   margin-bottom: 20px;
   overflow: hidden;
+  border-radius: var(--radius-md);
+  background: var(--card);
 
   img {
+    display: block;
     width: 100%;
-    border-radius: var(--radius-md);
+    height: 100%;
+    object-fit: cover;
     transition: ease-in 0.3s scale;
   }
 }
@@ -162,6 +168,8 @@
     color: var(--color-muted-foreground);
   }
 }
+
+.cardLink img.coverFallback { object-fit: contain; }
 
 .border_none {
   border: none !important;

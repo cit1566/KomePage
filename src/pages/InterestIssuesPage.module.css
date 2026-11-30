@@ -52,23 +52,26 @@
 .form small { font-size: .72rem; font-weight: 400; }
 .page :is(input, select, textarea) { width: 100%; min-width: 0; color: var(--foreground); background: transparent; font: inherit; font-weight: 400; }
 .page :is(input, textarea)::placeholder { color: var(--issues-detail); opacity: .85; }
-.form :is(input, select, textarea) { min-height: 2.75rem; padding: .55rem 0; border: 0; border-bottom: 1px solid var(--issues-rule); border-radius: 0; font-size: .875rem; }
+.form :is(input, select, textarea) { min-height: 2.75rem; padding: .55rem 0; border: 0; border-bottom: 2px solid var(--issues-rule); border-radius: 0; font-size: .875rem; }
+.form :is(input, select, textarea):focus { outline: none; border-bottom-color: var(--color-ring); }
 .form textarea { display: block; min-height: 5.4rem; line-height: 1.65; resize: vertical; }
 .selectWrap { display: block; position: relative; min-width: 0; }
 .selectWrap select { appearance: none; padding-right: 1.4rem; }
 .selectWrap svg { position: absolute; top: 50%; right: 0; color: var(--issues-detail); transform: translateY(-50%); pointer-events: none; }
 .actions { display: flex; align-items: center; flex-wrap: wrap; column-gap: .8rem; }
 .actions button { min-height: 2.75rem; padding: 0 .2rem; border: 0; background: transparent; color: var(--issues-detail); font: inherit; font-size: .8125rem; cursor: pointer; }
-.actions button:hover:not(:disabled), .source:hover { color: var(--foreground); text-decoration: underline; text-underline-offset: .25em; }
+.actions button:hover:not(:disabled), .source:hover { color: var(--foreground); background: var(--card); }
 .page :is(.primary, .actions .primary) { display: inline-flex; align-items: center; justify-content: center; gap: .7rem; min-height: 2.75rem; padding: 0 1.1rem; border: 1px solid var(--foreground); background: var(--foreground); color: var(--background); font: inherit; font-size: .8125rem; font-weight: 600; text-decoration: none; cursor: pointer; }
 .page :is(.primary, .actions .primary):hover:not(:disabled) { background: var(--primary-hover); color: var(--background); text-decoration: none; }
 .page :is(button, input, select, textarea):disabled { opacity: .56; cursor: not-allowed; }
-.page :is(a, button, input, select, textarea):focus-visible { outline: 2px solid var(--foreground); outline-offset: 3px; }
+.page :is(a, button):focus-visible { outline: 2px solid var(--color-ring); outline-offset: 3px; }
 .hint, .status, .notice { margin: .95rem 0 0; color: var(--issues-detail); font-size: .75rem; line-height: 1.65; overflow-wrap: anywhere; }
 .status:empty { margin: 0; }
 .notice { color: var(--foreground); }
 .filters { display: grid; grid-template-columns: minmax(0, 1fr) 7.5rem; gap: .7rem; margin: 1.6rem 0 1.05rem; }
 .filters label { display: flex; align-items: center; min-width: 0; gap: .6rem; min-height: 2.9rem; padding: 0 .8rem; border: 1px solid var(--issues-rule); color: var(--issues-detail); }
+.filters label:focus-within { border-color: var(--color-ring); outline: 2px solid var(--color-ring); outline-offset: -2px; }
+.filters :is(input, select):focus { outline: none; }
 .filters svg { flex: 0 0 auto; }
 .filters .selectWrap svg { right: .7rem; }
 .filters :is(input, select) { border: 0; min-height: 2.75rem; font-size: .8125rem; }

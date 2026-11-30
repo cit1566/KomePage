@@ -21,10 +21,10 @@ export default function DiaryCard({ diaryData }: DiaryCardProps) {
   const preview = firstSentenceFromContent(diaryData.content) ?? excerpt;
 
   return (
-    <Link to={`/diary/${id}`}>
+    <Link className={styles.cardLink} to={`/diary/${id}`}>
       <article className={styles.diarycard}>
         <div className={styles.diarycard_img_box}>
-          <DiaryImage diary={diaryData} alt={alt ?? title} fallback={FALLBACK_IMG} />
+          <DiaryImage diary={diaryData} alt={alt ?? title} fallback={FALLBACK_IMG} fallbackClassName={styles.coverFallback} />
         </div>
         <div className={styles.diarycard_info}>
           <span className={styles.diarycard_info_data}>{date}</span>
@@ -45,14 +45,14 @@ export function MainDiaryCard({
   const preview = firstSentenceFromContent(diaryData.content) ?? excerpt;
 
   return (
-    <Link to={`/diary/${id}`}>
+    <Link className={styles.cardLink} to={`/diary/${id}`}>
       <article
         className={`${styles.recent_diaries_detail_box} ${
           isLast ? styles.border_none : ""
         }`}
       >
         <div className={styles.recent_diaries_detail_box_img}>
-          <DiaryImage diary={diaryData} alt={alt ?? title} fallback={FALLBACK_IMG} />
+          <DiaryImage diary={diaryData} alt={alt ?? title} fallback={FALLBACK_IMG} fallbackClassName={styles.coverFallback} />
         </div>
         <div className={styles.recent_diaries_inner_box}>
           <div className={styles.recent_diaries_detail_box_script}>

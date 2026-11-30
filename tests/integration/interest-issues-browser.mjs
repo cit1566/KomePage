@@ -93,6 +93,33 @@ export async function browserSmoke({ supabaseUrl, key, step, client, signIn, acc
     const editorOnDesktop = await formRegion.boundingBox();
     const archiveOnDesktop = await archiveRegion.boundingBox();
     assert.ok(editorOnDesktop && archiveOnDesktop && archiveOnDesktop.x >= editorOnDesktop.x + editorOnDesktop.width);
+    const desktopNav = page.getByRole('navigation', { name: '주요 메뉴', exact: true });
+    const accountAction = page.getByRole('link', { name: '새 기록', exact: true });
+    const logout = page.getByRole('button', { name: '로그아웃', exact: true });
+    for (const width of [840, 900, 1024]) {
+      await page.setViewportSize({ width, height: 844 });
+      const navBox = await desktopNav.boundingBox();
+      const actionBox = await accountAction.boundingBox();
+      const logoutBox = await logout.boundingBox();
+      assert.ok(navBox && actionBox && logoutBox && navBox.x + navBox.width < actionBox.x && actionBox.x + actionBox.width <= logoutBox.x, `${width}px: header regions overlap`);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    }
+    await page.setViewportSize({ width: 839, height: 844 });
+    assert.equal(await desktopNav.isVisible(), false);
+    assert.equal(await page.getByRole('button', { name: '메뉴 열기' }).isVisible(), true);
+    await page.setViewportSize(desktop);
+    const testTitle = formRegion.getByLabel('제목', { exact: true });
+    const idleBorder = await testTitle.evaluate((el) => getComputedStyle(el).borderBottomColor);
+    await testTitle.focus();
+    assert.deepEqual(await testTitle.evaluate((el) => [getComputedStyle(el).boxShadow, getComputedStyle(el).outlineStyle]), ['none', 'none']);
+    assert.notEqual(await testTitle.evaluate((el) => getComputedStyle(el).borderBottomColor), idleBorder);
+    const searchBox = archiveRegion.getByRole('searchbox');
+    await searchBox.focus();
+    assert.deepEqual(await searchBox.evaluate((el) => [getComputedStyle(el).boxShadow, getComputedStyle(el).outlineStyle, getComputedStyle(el.parentElement).outlineWidth]), ['none', 'none', '2px']);
+    await searchBox.blur();
+    const source = saved.getByRole('link');
+    await source.hover();
+    assert.equal(await source.evaluate((el) => getComputedStyle(el).textDecorationLine), 'none');
 
     const screenshotDir = process.env.ISSUES_SCREENSHOT_DIR;
     if (screenshotDir) {
@@ -114,6 +141,11 @@ export async function browserSmoke({ supabaseUrl, key, step, client, signIn, acc
       await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
       assert.equal(await page.evaluate(() => window.scrollY), 0);
       await page.screenshot({ path: join(screenshotDir, 'komepage-issues-desktop.png'), fullPage: true });
+      await page.setViewportSize({ width: 900, height: 950 });
+      await searchBox.focus();
+      await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+      await page.screenshot({ path: join(screenshotDir, 'komepage-issues-focus-and-header.png'), fullPage: true });
+      await searchBox.blur();
     }
     for (const width of [390, 320]) {
       await page.setViewportSize({ width, height: 844 });

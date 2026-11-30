@@ -10,9 +10,10 @@ interface Props {
   alt: string;
   className?: string;
   fallback?: string;
+  fallbackClassName?: string;
 }
 
-export default function DiaryImage({ diary, alt, className, fallback }: Props) {
+export default function DiaryImage({ diary, alt, className, fallback, fallbackClassName }: Props) {
   const { data: user } = useCurrentUser();
   const imageRef = useRef<HTMLImageElement>(null);
   const [nearViewport, setNearViewport] = useState(false);
@@ -39,6 +40,8 @@ export default function DiaryImage({ diary, alt, className, fallback }: Props) {
     gcTime: 0,
     retry: false,
   });
-  const url = (canSeeManaged ? signed.data : getExternalDiaryImageUrl(reference)) || fallback;
-  return url ? <img ref={imageRef} src={url} alt={alt} className={className} loading={managed && !needsObservation ? "eager" : "lazy"} referrerPolicy="no-referrer" /> : null;
+  const resolved = canSeeManaged ? signed.data : getExternalDiaryImageUrl(reference);
+  const url = resolved || fallback;
+  const imageClass = [className, !resolved && fallbackClassName].filter(Boolean).join(' ') || undefined;
+  return url ? <img ref={imageRef} src={url} alt={alt} className={imageClass} loading={managed && !needsObservation ? "eager" : "lazy"} referrerPolicy="no-referrer" /> : null;
 }
