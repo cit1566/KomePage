@@ -14,6 +14,32 @@ export type Database = {
   }
   public: {
     Tables: {
+      interest_issues: {
+        Row: {
+          id: string
+          user_id: string
+          title: string
+          url: string
+          note: string
+          category: '일반' | '기술' | '산업' | '사회' | '문화'
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          title: string
+          url?: string
+          note?: string
+          category?: '일반' | '기술' | '산업' | '사회' | '문화'
+        }
+        Update: {
+          title?: string
+          url?: string
+          note?: string
+          category?: '일반' | '기술' | '산업' | '사회' | '문화'
+        }
+        Relationships: []
+      }
       diaries: {
         Row: {
           alt: string | null
