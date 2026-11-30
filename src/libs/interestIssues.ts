@@ -24,22 +24,55 @@ export function validateIssue(input: unknown): { ok: true; value: IssueFields } 
   return { ok: true, value: { title: title.trim(), url: source, note: note.trim(), category: category as Category } };
 }
 
-export function parseIssues(raw: string | null): Issue[] {
+export const ISSUE_STORAGE_KEY = 'kome.interest-issues.v1';
+type StorageSource = () => Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
+type ParsedIssues = { kind: 'ready'; raw: string | null; items: Issue[] } | { kind: 'corrupt'; raw: string };
+type IssueSnapshot = ParsedIssues | { kind: 'unavailable' };
+type WriteResult = { kind: 'saved'; snapshot: Extract<ParsedIssues, { kind: 'ready' }> } | { kind: 'changed'; snapshot: ParsedIssues } | { kind: 'failed' };
+
+export function parseIssues(raw: string | null): ParsedIssues {
+  if (raw === null) return { kind: 'ready', raw, items: [] };
+  const corrupt = { kind: 'corrupt', raw } as const;
   try {
-    const data: unknown = JSON.parse(raw ?? '[]');
-    if (!Array.isArray(data)) return [];
+    const data: unknown = JSON.parse(raw);
+    if (!Array.isArray(data)) return corrupt;
     const result: Issue[] = [];
     const ids = new Set<string>();
     for (const item of data) {
-      if (typeof item?.id !== 'string' || !item.id || ids.has(item.id)) continue;
+      if (typeof item?.id !== 'string' || !item.id || ids.has(item.id)) return corrupt;
       const checked = validateIssue(item);
-      if (checked.ok) {
-        ids.add(item.id);
-        result.push({ id: item.id, ...checked.value });
-      }
+      if (!checked.ok) return corrupt;
+      ids.add(item.id);
+      result.push({ id: item.id, ...checked.value });
     }
-    return result;
-  } catch { return []; }
+    return { kind: 'ready', raw, items: result };
+  } catch { return corrupt; }
+}
+
+export function readIssueStorage(storage: StorageSource): IssueSnapshot {
+  try { return parseIssues(storage().getItem(ISSUE_STORAGE_KEY)); }
+  catch { return { kind: 'unavailable' }; }
+}
+
+export function saveIssueStorage(storage: StorageSource, expectedRaw: string | null, items: Issue[]): WriteResult {
+  try {
+    const store = storage();
+    const current = parseIssues(store.getItem(ISSUE_STORAGE_KEY));
+    if (current.kind !== 'ready' || current.raw !== expectedRaw) return { kind: 'changed', snapshot: current };
+    const raw = JSON.stringify(items);
+    store.setItem(ISSUE_STORAGE_KEY, raw);
+    return { kind: 'saved', snapshot: { kind: 'ready', raw, items } };
+  } catch { return { kind: 'failed' }; }
+}
+
+export function resetIssueStorage(storage: StorageSource, confirmedRaw: string): WriteResult {
+  try {
+    const store = storage();
+    const current = parseIssues(store.getItem(ISSUE_STORAGE_KEY));
+    if (current.kind !== 'corrupt' || current.raw !== confirmedRaw) return { kind: 'changed', snapshot: current };
+    store.removeItem(ISSUE_STORAGE_KEY);
+    return { kind: 'saved', snapshot: { kind: 'ready', raw: null, items: [] } };
+  } catch { return { kind: 'failed' }; }
 }
 
 export function filterIssues(items: Issue[], query: string, category: Category | '') {

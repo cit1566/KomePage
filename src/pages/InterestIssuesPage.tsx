@@ -1,46 +1,79 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { filterIssues, issueCategories, parseIssues, validateIssue, type Category, type Issue, type IssueFields } from '@/libs/interestIssues';
+import { filterIssues, ISSUE_STORAGE_KEY, issueCategories, readIssueStorage, resetIssueStorage, saveIssueStorage, validateIssue, type Category, type Issue, type IssueFields } from '@/libs/interestIssues';
 import styles from './InterestIssuesPage.module.css';
 
-const storageKey = 'kome.interest-issues.v1';
+const browserStorage = () => window.localStorage;
 const blank: IssueFields = { title: '', url: '', note: '', category: '일반' };
 
-function readIssues() {
-  try { return { items: parseIssues(localStorage.getItem(storageKey)), error: '' }; }
-  catch { return { items: [], error: '이 브라우저의 저장소를 읽을 수 없어요.' }; }
+function downloadBackup(raw: string) {
+  const url = URL.createObjectURL(new Blob([raw], { type: 'text/plain;charset=utf-8' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'kome-interest-issues-backup.txt';
+  link.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 export default function InterestIssuesPage() {
-  const [initial] = useState(readIssues);
-  const [items, setItems] = useState(initial.items);
+  const [snapshot, setSnapshot] = useState(() => readIssueStorage(browserStorage));
+  const [confirmReset, setConfirmReset] = useState(false);
   const [form, setForm] = useState<IssueFields>(blank);
   const [editing, setEditing] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<Category | ''>('');
-  const [error, setError] = useState(initial.error);
+  const [error, setError] = useState('');
   const [status, setStatus] = useState('');
   const titleRef = useRef<HTMLInputElement>(null);
+  const items = snapshot.kind === 'ready' ? snapshot.items : [];
   const visible = filterIssues(items, query, category);
+
+  const retryRead = () => {
+    setSnapshot(readIssueStorage(browserStorage));
+    setConfirmReset(false); setError(''); setStatus('');
+  };
 
   useEffect(() => {
     const sync = (event: StorageEvent) => {
-      if (event.key === storageKey || event.key === null) setItems(parseIssues(event.newValue));
+      if (event.key === ISSUE_STORAGE_KEY || event.key === null) {
+        setSnapshot(readIssueStorage(browserStorage));
+        setConfirmReset(false); setError(''); setStatus('');
+      }
     };
     window.addEventListener('storage', sync);
     return () => window.removeEventListener('storage', sync);
   }, []);
 
   const persist = (next: Issue[]) => {
-    try { localStorage.setItem(storageKey, JSON.stringify(next)); }
-    catch { setError('이 브라우저에 저장하지 못했어요. 저장 공간과 브라우저 설정을 확인해 주세요.'); return false; }
-    setItems(next);
+    if (snapshot.kind !== 'ready') return false;
+    setStatus('');
+    const result = saveIssueStorage(browserStorage, snapshot.raw, next);
+    if (result.kind === 'failed') {
+      setError('이 브라우저에 저장하지 못했어요. 저장 공간과 브라우저 설정을 확인해 주세요.');
+      return false;
+    }
+    setSnapshot(result.snapshot);
+    if (result.kind === 'changed') {
+      setError('저장 데이터가 바뀌었어요. 새로 표시된 내용을 확인한 뒤 다시 시도해 주세요.');
+      return false;
+    }
     setError('');
     return true;
   };
   const reset = () => { setEditing(null); setForm(blank); setError(''); };
+  const clearCorruptStorage = () => {
+    if (!confirmReset || snapshot.kind !== 'corrupt') return;
+    const result = resetIssueStorage(browserStorage, snapshot.raw);
+    setConfirmReset(false);
+    if (result.kind === 'failed') { setError('초기화하지 못했어요. 브라우저 설정을 확인해 주세요.'); return; }
+    setSnapshot(result.snapshot);
+    if (result.kind === 'changed') { setError('저장 데이터가 바뀌어서 초기화하지 않았어요.'); return; }
+    reset(); setStatus('관심 이슈 저장소를 초기화했어요.');
+  };
   const onSave = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (snapshot.kind !== 'ready') return;
+    setStatus('');
     const checked = validateIssue(form);
     if (!checked.ok) { setError(checked.message); return; }
     if (editing && !items.some(({ id }) => id === editing)) { setError('다른 탭에서 삭제된 이슈예요. 취소한 뒤 새로 추가해 주세요.'); return; }
@@ -66,8 +99,24 @@ export default function InterestIssuesPage() {
     <p className={styles.kicker}>READING NOTES</p>
     <h1>관심 이슈</h1>
     <p className={styles.intro}>다시 보고 싶은 기사나 주제의 출처와 메모를 모아 두세요.</p>
-    <p className={styles.hint}>이 브라우저에만 저장돼요. 다른 기기와 동기화되거나 사이트에 공개되지 않아요.</p>
-    <div className={styles.layout}>
+    <p className={styles.hint}>직접 입력한 내용만 이 브라우저에 저장돼요. 뉴스 자동 수집, 사이트 공개, 기기 간 동기화는 하지 않아요.</p>
+    {snapshot.kind !== 'ready' ? <section className={styles.panel} aria-label="관심 이슈 저장소 상태">
+      <p role="alert" className={styles.notice}>{snapshot.kind === 'corrupt'
+        ? '저장 데이터가 손상되어 읽을 수 없어요. 새 이슈 저장을 중단했고, 기존 원본은 그대로 보존했어요.'
+        : '브라우저 저장소에 접근할 수 없어요. 브라우저 설정을 확인한 뒤 다시 읽어 주세요.'}</p>
+      {error && <p role="alert" className={styles.notice}>{error}</p>}
+      {confirmReset && <p>초기화하면 이 브라우저의 관심 이슈 원본을 삭제해요. 필요하면 먼저 원본을 내려받으세요.</p>}
+      <div className={styles.actions}>
+        <button type="button" onClick={retryRead}>다시 읽기</button>
+        {snapshot.kind === 'corrupt' && <>
+          <button type="button" onClick={() => downloadBackup(snapshot.raw)}>원본 내려받기</button>
+          {confirmReset ? <>
+            <button type="button" onClick={clearCorruptStorage}>초기화 확인</button>
+            <button type="button" onClick={() => setConfirmReset(false)}>취소</button>
+          </> : <button type="button" onClick={() => setConfirmReset(true)}>저장소 초기화</button>}
+        </>}
+      </div>
+    </section> : <div className={styles.layout}>
       <section className={styles.panel} aria-labelledby="issue-form-title">
         <h2 id="issue-form-title">{editing ? '이슈 수정' : '새 이슈 추가'}</h2>
         <form className={styles.form} onSubmit={onSave} noValidate>
@@ -103,6 +152,6 @@ export default function InterestIssuesPage() {
           </div>
         </li>)}</ul> : <p className={styles.empty}>{items.length ? '검색 조건과 일치하는 이슈가 없어요.' : '저장한 이슈가 없어요. 첫 이슈를 추가해 보세요.'}</p>}
       </section>
-    </div>
+    </div>}
   </main>;
 }
