@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { mkdir } from 'node:fs/promises';
+import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { createServer } from 'vite';
 
@@ -63,7 +65,7 @@ export async function browserSmoke({ supabaseUrl, key, step, client, signIn, acc
     assert.equal(await page.evaluate(() => localStorage.getItem('kome.interest-issues.v1')), legacy);
 
     step('reject an empty title');
-    const aTitle = 'Browser create fixture';
+    const aTitle = '전기차 배터리 재활용, 어디까지 왔을까?';
     const add = main.getByRole('button', { name: '이슈 추가', exact: true });
     await add.click();
     await main.getByRole('alert').filter({ hasText: '제목을 1~120자로 입력해 주세요.' }).waitFor();
@@ -80,9 +82,54 @@ export async function browserSmoke({ supabaseUrl, key, step, client, signIn, acc
     await main.getByRole('heading', { name: aTitle }).waitFor();
     await main.getByText('이슈를 추가했어요.').waitFor();
     assert.deepEqual(requests.slice(beforeCreate), ['POST', 'GET']);
+    step('editorial archive layout and stored metadata');
+    const saved = main.locator('li').filter({ has: page.getByRole('heading', { name: aTitle }) });
+    assert.ok(Number.isFinite(Date.parse(await saved.locator('time').getAttribute('datetime'))));
+    await saved.getByText('example.com', { exact: true }).waitFor();
+    await main.getByText('총 1개', { exact: true }).waitFor();
+    const formRegion = main.getByRole('region', { name: '새 이슈 추가' });
+    const archiveRegion = main.getByRole('region', { name: '저장한 이슈' });
+    const desktop = page.viewportSize();
+    const editorOnDesktop = await formRegion.boundingBox();
+    const archiveOnDesktop = await archiveRegion.boundingBox();
+    assert.ok(editorOnDesktop && archiveOnDesktop && archiveOnDesktop.x >= editorOnDesktop.x + editorOnDesktop.width);
+
+    const screenshotDir = process.env.ISSUES_SCREENSHOT_DIR;
+    if (screenshotDir) {
+      await mkdir(screenshotDir, { recursive: true });
+      const fontDir = process.env.ISSUES_SCREENSHOT_FONT_DIR;
+      if (fontDir) {
+        await page.route('**/issue-preview-font/**', async (route) => {
+          const asset = new URL(route.request().url()).pathname.split('/').at(-1);
+          if (asset === 'index.css') await route.fulfill({ path: join(fontDir, asset) });
+          else if (/^noto-sans-kr-[\w-]+\.woff2$/.test(asset)) await route.fulfill({ path: join(fontDir, 'files', asset) });
+          else await route.abort();
+        });
+        await page.addStyleTag({ url: '/issue-preview-font/index.css' });
+        await page.addStyleTag({ content: ':root { --font-display: "Playfair Display", "Noto Sans KR Variable", serif !important; --font-sans: Inter, "Noto Sans KR Variable", sans-serif !important; } body { font-family: var(--font-sans); }' });
+        await page.evaluate(() => document.fonts.ready);
+        assert.ok(await page.evaluate(() => Array.from(document.fonts).some((font) => font.family.includes('Noto Sans KR') && font.status === 'loaded')));
+      }
+      await page.mouse.move(0, 0);
+      await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+      assert.equal(await page.evaluate(() => window.scrollY), 0);
+      await page.screenshot({ path: join(screenshotDir, 'komepage-issues-desktop.png'), fullPage: true });
+    }
+    for (const width of [390, 320]) {
+      await page.setViewportSize({ width, height: 844 });
+      const editorOnMobile = await formRegion.boundingBox();
+      const archiveOnMobile = await archiveRegion.boundingBox();
+      assert.ok(editorOnMobile && archiveOnMobile && archiveOnMobile.y >= editorOnMobile.y + editorOnMobile.height);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      if (width === 390 && screenshotDir) {
+        await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+        await page.screenshot({ path: join(screenshotDir, 'komepage-issues-mobile.png'), fullPage: true });
+      }
+    }
+    await page.setViewportSize(desktop);
     step('filter authored fields and source URL');
     assert.equal(await main.getByRole('link', { name: `${aTitle} 출처 열기 (새 탭)` }).getAttribute('href'), 'https://example.com/fixture-source');
-    for (const searchText of ['Browser create', '브라우저 메모', 'fixture-source']) {
+    for (const searchText of ['배터리 재활용', '브라우저 메모', 'fixture-source']) {
       await main.getByRole('searchbox').fill(searchText);
       await main.getByRole('heading', { name: aTitle }).waitFor();
     }

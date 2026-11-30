@@ -154,8 +154,10 @@ try {
   await apiB.create(bDraft);
   const [entry] = await apiA.list();
   const [entryB] = await apiB.list();
-  assert.deepEqual(entry, { id: entry.id, ...draft });
-  assert.deepEqual(entryB, { id: entryB.id, ...bDraft });
+  assert.ok(Number.isFinite(Date.parse(entry.created_at)));
+  assert.ok(Number.isFinite(Date.parse(entryB.created_at)));
+  assert.deepEqual(entry, { id: entry.id, created_at: entry.created_at, ...draft });
+  assert.deepEqual(entryB, { id: entryB.id, created_at: entryB.created_at, ...bDraft });
   const getStored = async () => {
     const { data, error } = await table(a).select('id,title,user_id,created_at,updated_at').eq('id', entry.id).single();
     assert.equal(error, null);
@@ -200,7 +202,7 @@ try {
   const freshSession = await signIn(fresh, accountA);
   assert.notEqual(freshSession.refresh_token, sessionA.refresh_token);
   const freshApi = apiFor(fresh, freshSession);
-  assert.deepEqual(await freshApi.list(), [{ id: entry.id, ...edit }]);
+  assert.deepEqual(await freshApi.list(), [{ id: entry.id, created_at: entry.created_at, ...edit }]);
   await apiA.create({ ...draft, title: 'Another fixture' });
   await apiA.create({ ...draft, title: 'Latest fixture' });
   const paged = await freshApi.list();

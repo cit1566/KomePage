@@ -75,7 +75,7 @@ export function resetIssueStorage(storage: StorageSource, confirmedRaw: string):
   } catch { return { kind: 'failed' }; }
 }
 
-export function filterIssues(items: Issue[], query: string, category: Category | '') {
+export function filterIssues<T extends Issue>(items: T[], query: string, category: Category | '') {
   const needle = query.trim().toLowerCase();
   return items.filter((item) => (!category || item.category === category)
     && [item.title, item.note, item.url].some((value) => value.toLowerCase().includes(needle)));

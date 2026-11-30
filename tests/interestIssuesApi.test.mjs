@@ -22,13 +22,14 @@ async function setup(respond) {
 const json = (data, status = 200, headers) => Response.json(data, { status, headers });
 
 test('lists issue fields for the captured viewer even when the client token changes', async () => {
-  const { api, requests } = await setup(() => json([issue], 200, { 'content-range': '0-0/1' }));
-  assert.deepEqual(await api.list(), [issue]);
+  const savedIssue = { ...issue, created_at: '2026-11-30T03:40:00Z' };
+  const { api, requests } = await setup(() => json([savedIssue], 200, { 'content-range': '0-0/1' }));
+  assert.deepEqual(await api.list(), [savedIssue]);
   assert.equal(requests.length, 1);
   const url = new URL(requests[0].url);
   assert.equal(url.pathname, '/rest/v1/interest_issues');
   assert.equal(url.searchParams.get('user_id'), 'eq.owner-fixture');
-  assert.equal(url.searchParams.get('select'), 'id,title,url,note,category');
+  assert.equal(url.searchParams.get('select'), 'id,title,url,note,category,created_at');
   assert.equal(url.searchParams.get('order'), 'created_at.desc,id.desc');
   assert.equal(requests[0].headers.get('authorization'), 'Bearer actor-fixture');
 });

@@ -3,13 +3,14 @@ import type { Database } from '../supabase/database.types';
 import type { Issue, IssueFields } from '../interestIssues';
 
 export type IssueViewer = Readonly<{ id: string; token: string }>;
-const columns = 'id,title,url,note,category';
+type SavedIssue = Issue & { created_at: string };
+const columns = 'id,title,url,note,category,created_at';
 
 export function createInterestIssuesApi(client: SupabaseClient<Database>, viewer: IssueViewer, signal?: AbortSignal) {
   // Pin the bearer even if the shared client's current session changes before fetch.
   const { id, token } = viewer;
-  async function list(): Promise<Issue[]> {
-    const rows: Issue[] = [];
+  async function list(): Promise<SavedIssue[]> {
+    const rows: SavedIssue[] = [];
     const pageSize = 200;
     while (true) {
       const query = client.from('interest_issues').select(columns, { count: 'exact' })
