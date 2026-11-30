@@ -2,6 +2,13 @@
 
 React + TypeScript + Vite diary site backed by Supabase.
 
+## Site tabs
+
+- **Calendar** (`/calendar`): browse months, jump to today, and select a day to see the diary entries available to the current session. It is a diary archive, not a Google Calendar integration or an event editor.
+- **Interest issues** (`/issues`): save a title, category, optional source URL, and note; search, edit, or delete entries. Data lives in local storage for the current browser profile and site origin, not in Supabase. It is not published or synced between devices; clearing site data removes it. Use HTTPS or localhost.
+
+For static hosting, serve `dist/` over HTTPS and rewrite page URLs (including `/calendar`, `/issues`, and `/diary/:id`) to `index.html`; keep requests for built assets mapped to their actual files.
+
 ## Local setup
 
 ```sh
