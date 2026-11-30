@@ -68,6 +68,8 @@ The `diary-image` Edge Function accepts only the diary ID. It signs the validate
 
 **Test-project acceptance checks:** (1) author uploads and views a draft cover; anonymous visitors and another account cannot obtain a signed link or download it directly, (2) publishing enables a new anonymous link, (3) unpublishing prevents new anonymous links and the previously signed URL is separately checked on the origin and CDN, (4) replacing or deleting a cover leaves the correct object accessible and the old object no longer referenced, (5) existing web URLs still display. Replacing or deleting an already-persisted cover attempts to remove its old owned object; cleanup failures or failed diary writes after an upload can leave private orphan files. `npm test` does not exercise the deployed Storage/Auth/CDN stack.
 
+**Local end-to-end test:** With Docker running, run `bash tests/integration/diary-storage-stack.sh`. To also verify the browser file chooser and cover rendering after opening the saved diary in a fresh browser context, set `DIARY_PLAYWRIGHT_MODULE` to your Playwright `index.mjs` (with Chromium installed) and pass `--browser`. The script uses a disposable Supabase stack and synthetic accounts. The signing response contains a root-relative Storage path; the browser resolves it against `VITE_SUPABASE_URL`. Deploy the compatible frontend and Edge Function together before enabling attachments.
+
 ## Verification
 
 ```sh

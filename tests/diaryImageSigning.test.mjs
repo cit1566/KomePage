@@ -7,7 +7,8 @@ const outsider = "cccccccc-cccc-cccc-cccc-cccccccccccc";
 const path = `${user_id}/dddddddd-dddd-dddd-dddd-dddddddddddd.webp`;
 const img = `storage://diary-images/${path}`;
 const anonKey = "legacy-anon-key";
-const signedUrl = "https://storage.example/signed";
+const signedPath = `/storage/v1/object/sign/diary-images/${path}?token=fixture%2Bvalue`;
+const signedUrl = `http://internal-gateway:8000${signedPath}`;
 
 async function setup({ row = { status: "published", user_id, img }, verifiedUser = null } = {}) {
   const { createDiaryImageHandler } = await import("../supabase/functions/diary-image/handler.ts");
@@ -45,9 +46,21 @@ test("signs a published image for an anonymous reader for exactly 60 seconds", a
   const { handler, calls } = await setup();
   const response = await handler(request());
   assert.equal(response.status, 200);
-  assert.deepEqual(await response.json(), { signedUrl });
+  assert.deepEqual(await response.json(), { signedUrl: signedPath });
   assert.equal(response.headers.get("Cache-Control"), "no-store");
   assert.deepEqual(calls, [["find", diaryId, null], ["sign", path, 60]]);
+});
+
+test("rejects signing responses that do not identify the exact requested Storage object", async () => {
+  const { createDiaryImageHandler } = await import("../supabase/functions/diary-image/handler.ts");
+  for (const badUrl of [signedUrl.replace(".webp", ".png"), signedUrl.split("?")[0], `${signedUrl}#fragment`]) {
+    const handler = createDiaryImageHandler({
+      async findImage() { return { status: "published", user_id, img }; },
+      async getVerifiedUserId() { return null; },
+      async sign() { return badUrl; },
+    });
+    assert.equal((await handler(request())).status, 500);
+  }
 });
 
 test("accepts a legacy anon bearer on the published path without verifying it as a user", async () => {

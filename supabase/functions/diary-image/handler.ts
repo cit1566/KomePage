@@ -64,7 +64,13 @@ export function createDiaryImageHandler(deps: Dependencies) {
 
       if (row.status !== "published" && viewerId !== row.user_id) return notFound();
 
-      return json(200, { signedUrl: await deps.sign(path, signedUrlTtl) });
+      const signed = new URL(await deps.sign(path, signedUrlTtl));
+      if (signed.pathname !== `/storage/v1/object/sign/diary-images/${path}` ||
+          !signed.searchParams.get("token") || signed.hash) {
+        throw new Error("Unexpected Storage signing response");
+      }
+      // The SDK can sign via an internal gateway. Clients resolve this path against their configured Supabase origin.
+      return json(200, { signedUrl: `${signed.pathname}${signed.search}` });
     } catch {
       return json(500, { error: "Could not sign diary image" });
     }
