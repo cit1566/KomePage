@@ -1,3 +1,4 @@
+import { LoadingSkeleton } from '@/components/LoadingSkeleton';
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ChangeEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
@@ -219,7 +220,7 @@ function DiaryEditor({ id }: { id: string | undefined }) {
   if (userQuery.isLoading || (isEdit && diaryQuery.isLoading)) {
     return (
       <main className={styles.write_page}>
-        <section className={styles.write_access_state} aria-live="polite">불러오는 중...</section>
+        <LoadingSkeleton shape="editor" label="일기 편집 화면을 준비하는 중이에요." />
       </main>
     );
   }

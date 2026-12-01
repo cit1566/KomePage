@@ -1,3 +1,4 @@
+import { LoadingSkeleton } from "@/components/LoadingSkeleton";
 import { useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useDeleteDiary, useCurrentUser, useDiaries, useDiary } from "@/hooks/useDiarys";
@@ -27,7 +28,7 @@ function DiaryDetail({ id }: { id: string | undefined }) {
   const deleteButtonRef = useRef<HTMLButtonElement>(null);
   const deleteTargetRef = useRef<string | null>(null);
   const [deleteError, setDeleteError] = useState("");
-  if (isLoading) return <main className={styles.diary_detail_page} aria-live="polite"><p>일기를 불러오는 중...</p></main>;
+  if (isLoading) return <main className={styles.diary_detail_page}><LoadingSkeleton shape="detail" label="일기를 불러오는 중이에요." /></main>;
   if (error || !data) return <main className={styles.diary_detail_page}><p role="alert">일기를 찾을 수 없거나 읽을 권한이 없습니다.</p><Link to="/diary">목록으로 돌아가기</Link></main>;
 
   const paragraphs = paragraphsFrom(data.content);

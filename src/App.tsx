@@ -4,13 +4,15 @@ import "./App.css";
 import Header from "./components/Header";
 import Footer from "./components/Footer";
 import HomePage from "./pages/HomePage";
+import LoginPage from "./pages/LoginPage";
+import RouteLoading from "./components/LoadingSkeleton";
 import { useDiaryAuthLifecycle } from "./hooks/useDiarys";
 
 const AboutPage = lazy(() => import("./pages/AboutPage"));
 const DiaryPage = lazy(() => import("./pages/DiaryPage"));
 const DiaryDetailPage = lazy(() => import("./pages/DiaryDetailPage"));
 const WriteDiaryPage = lazy(() => import("./pages/WriteDiaryPage"));
-const LoginPage = lazy(() => import("./pages/LoginPage"));
+
 const NotFoundPage = lazy(() => import("./pages/NotFoundPage"));
 const CalendarPage = lazy(() => import("./pages/CalendarPage"));
 const InterestIssuesPage = lazy(() => import("./pages/InterestIssuesPage"));
@@ -53,7 +55,7 @@ export default function App() {
     }}>본문 바로가기</a>
     <Header />
     <div className="main_wrraper" id="main-content" ref={mainRef} tabIndex={-1}>
-      <Suspense fallback={<main><p role="status">화면을 불러오는 중이에요.</p></main>}>
+      <Suspense fallback={<RouteLoading pathname={pathname} />}>
         {page}
       </Suspense>
     </div>

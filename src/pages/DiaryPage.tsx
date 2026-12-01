@@ -2,6 +2,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import CenterLine from "@/components/Atom/CenterLine";
 import { RightArrow } from "@/components/Atom/SVG";
 import DiaryCard from "@/components/DiaryCard";
+import { LoadingSkeleton } from "@/components/LoadingSkeleton";
 import styles from "./DiaryPage.module.css";
 import { DIARY_PAGE_SIZE, useCurrentUser, useDiaries } from "@/hooks/useDiarys";
 
@@ -12,7 +13,7 @@ export default function DiaryPage() {
   const { data, isLoading, error, refetch } = useDiaries(page);
   const { data: user, isLoading: isUserLoading } = useCurrentUser();
 
-  if (isLoading) return <main className={styles.diary} aria-live="polite"><p>일기를 불러오는 중...</p></main>;
+
   if (error) return <main className={styles.diary}><p role="alert">목록을 불러오지 못했어요.</p><button type="button" onClick={() => void refetch()}>다시 시도</button></main>;
 
   return (
@@ -33,7 +34,7 @@ export default function DiaryPage() {
         )}
       </section>
       <CenterLine />
-      {!data?.length ? <p>이 페이지에 표시할 일기가 없어요.</p> : <section className={styles.diary_card_box}>
+      {isLoading ? <LoadingSkeleton shape="cards" label="일기를 불러오는 중이에요." className={styles.pending_cards} /> : !data?.length ? <p>이 페이지에 표시할 일기가 없어요.</p> : <section className={styles.diary_card_box}>
         {data.slice(0, DIARY_PAGE_SIZE).map((diary) => (
           <DiaryCard key={diary.id} diaryData={diary} />
         ))}

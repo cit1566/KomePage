@@ -1,3 +1,4 @@
+import { LoadingSkeleton } from '@/components/LoadingSkeleton';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { bookingsByDate, calendarBoardDays, shiftMonth } from '@/libs/calendar';
@@ -162,7 +163,7 @@ export default function CalendarView({ bookingState, today, daySupplement, canEd
         {createBooking && <button type="button" onClick={(event) => { opener.current = event.currentTarget; setDialog({ kind: 'create', requestId: crypto.randomUUID() }); }}>새 예약</button>}
       </div>
       {bookingState.status === 'unconnected' && <p role="status">예약 데이터가 아직 연결되지 않았어요.</p>}
-      {bookingState.status === 'loading' && <p role="status">예약을 불러오는 중이에요.</p>}
+      {bookingState.status === 'loading' && <LoadingSkeleton shape="rows" label="예약을 불러오는 중이에요." />}
       {bookingState.status === 'error' && <>
         <p role="alert">예약을 불러오지 못했어요.</p>
         {bookingState.onRetry && <button type="button" onClick={bookingState.onRetry}>예약 다시 불러오기</button>}

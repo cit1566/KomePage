@@ -85,6 +85,7 @@
 }
 
 /* Media */
+.pending_cards { margin: 60px 0 100px; }
 
 @media (max-width: 768px) {
   .diary_title_box {

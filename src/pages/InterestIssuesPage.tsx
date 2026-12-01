@@ -1,3 +1,4 @@
+import { LoadingSkeleton } from '@/components/LoadingSkeleton';
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { createInterestIssuesApi, type IssueViewer } from '@/libs/api/interestIssues';
@@ -185,7 +186,7 @@ function AccountIssues({ viewer }: { viewer: ActiveSession }) {
           <label><Icon name="search" /><input aria-label="저장한 이슈 검색" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="제목, 메모 또는 링크 검색" /></label>
           <label className={styles.selectWrap}><select aria-label="분류 필터" value={category} onChange={(e) => setCategory(e.target.value as Category | '')}><option value="">전체</option>{issueCategories.map((name) => <option key={name}>{name}</option>)}</select><Icon name="down" size={14} /></label>
         </div>
-        {snapshot.kind === 'loading' ? <p role="status">관심 이슈를 불러오는 중이에요.</p>
+        {snapshot.kind === 'loading' ? <LoadingSkeleton shape="rows" label="관심 이슈를 불러오는 중이에요." />
           : snapshot.kind === 'error' ? <div className={styles.actions}>
             {!error && <p role="alert" className={styles.notice}>관심 이슈를 불러오지 못했어요.</p>}
             <button type="button" onClick={retryRead} disabled={writing}>다시 읽기</button>

@@ -1,0 +1,23 @@
+.route { width: 100%; max-width: 1280px; margin-inline: auto; padding-block: clamp(2rem, 5vw, 4.375rem) 3rem; }
+.root { min-width: 0; }
+.sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.block { min-width: 0; }
+.block i, .block b { display: block; background: color-mix(in srgb, var(--color-muted-foreground) 17%, transparent); border-radius: 5px; animation: breathe 1.8s ease-in-out infinite alternate; }
+.block i { height: .72rem; width: 92%; margin-block: .65rem; }
+.block .short { width: 22%; }
+.block .medium { width: 58%; }
+.block .title { width: 73%; height: 1.35rem; margin-block: .8rem 1rem; }
+.cards { display: grid; gap: 40px; }
+.cards .cover, .detail .cover, .intro .cover { width: 100%; aspect-ratio: 16 / 9; margin-block-end: 1rem; }
+.detail { max-width: 890px; margin-inline: auto; }
+.detail .cover, .intro .cover { margin-block: 1.5rem; }
+.rows { display: grid; gap: .7rem; }
+.rows .block { border: 1px solid var(--color-border); border-radius: 8px; padding: .65rem 1rem; }
+.editor { min-height: 28rem; }
+.calendar { min-height: 26rem; }
+.grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; margin-block-start: 1.5rem; }
+.grid b { min-height: clamp(2.5rem, 7vw, 5rem); border-radius: 2px; }
+@media (min-width: 768px) { .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1219px) { .cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@keyframes breathe { from { opacity: .68; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .block i, .block b { animation: none; } }
