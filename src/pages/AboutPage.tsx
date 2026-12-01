@@ -1,4 +1,5 @@
 import CenterLine from "@/components/Atom/CenterLine";
+import profileImage from "@/assets/Profile_image.jpeg";
 import styles from "./AboutPage.module.css";
 import {
   BookIcon,
@@ -92,7 +93,7 @@ export default function AboutPage() {
 
         <div className={styles.image_box}>
           <img
-            src="/src/assets/Profile_image.jpeg"
+            src={profileImage}
             alt="안경을 쓴 남자의 프로필 사진"
           />
         </div>
